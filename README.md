@@ -28,7 +28,7 @@ la app usa unos **25–40 MB de RAM** con el chat abierto y el servidor unos **7
 
 **Voz y video**
 - Canales de voz y llamadas privadas o en grupo, con timbre y avisos de llamada perdida en el chat.
-- Filtro de ruido (RNNoise), volumen automático, pulsar para hablar y sensibilidad del micrófono.
+- Cancelación de eco (quien usa parlantes no se oye a sí mismo de vuelta), filtro de ruido (RNNoise), volumen automático, pulsar para hablar y sensibilidad del micrófono.
 - Cámara y pantalla compartida hasta 1440p a 60 fps, con el sonido del PC.
 - Mesa de sonidos y volumen por persona.
 
@@ -67,7 +67,7 @@ Las animaciones usan un solo reloj a 30 cuadros por segundo que solo corre con u
 | Servidor | [axum](https://github.com/tokio-rs/axum) + WebSockets sobre [tokio](https://tokio.rs) |
 | Base de datos | SQLite (modo WAL) con [sqlx](https://github.com/launchbadge/sqlx) y migraciones propias |
 | Contraseñas y 2 pasos | Argon2 · TOTP propio (RFC 6238) |
-| Voz | SFU propio por **UDP** (con respaldo por WebSocket), cifrado ChaCha20‑Poly1305, [Opus](https://opus-codec.org) a 64 kbps con FEC, RNNoise ([nnnoiseless](https://github.com/jneem/nnnoiseless)) y audio con [cpal](https://github.com/RustAudio/cpal) (WASAPI) |
+| Voz | SFU propio por **UDP** (con respaldo por WebSocket), cifrado ChaCha20‑Poly1305, [Opus](https://opus-codec.org) a 64 kbps con FEC, cancelación de eco ([sonora](https://crates.io/crates/sonora), el AEC3 de WebRTC en Rust), RNNoise ([nnnoiseless](https://github.com/jneem/nnnoiseless)) y audio con [cpal](https://github.com/RustAudio/cpal) (WASAPI) |
 | Video | H.264 con [OpenH264](https://github.com/ralfbiedert/openh264-rs), cámara con [nokhwa](https://github.com/l1npengtul/nokhwa), pantalla con [xcap](https://github.com/nashaofu/xcap) y sonido del PC con *process loopback* de Windows |
 | Instalador | NSIS, compilado en Linux para Windows (`x86_64-pc-windows-gnu`) |
 | Despliegue | binario estático (musl) + systemd + Caddy (HTTPS) en un VPS |
@@ -81,7 +81,7 @@ flowchart LR
     subgraph App["App de escritorio (Slint)"]
         UI[Interfaz] --> Estado[Estado en Rust]
         Estado --> Red[Hilo de red<br/>WebSocket]
-        Estado --> Voz[Motor de voz<br/>Opus + RNNoise]
+        Estado --> Voz[Motor de voz<br/>Opus + AEC + RNNoise]
         Estado --> Video[Video<br/>H.264]
     end
     subgraph Servidor["Servidor (axum)"]
