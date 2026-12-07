@@ -1,0 +1,32 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component GuildMemberList inherits Flickable {
+    vertical-stretch: 1;
+    content-height: ml.preferred-height;
+    ml := VerticalLayout {
+        width: parent.width;
+        alignment: start;
+        spacing: 2px;
+        for p in AppState.gs-members: PersonRow {
+            p: p;
+            avatar-size: 34px;
+            clicked => { AppState.open-ctx("user", p.id, self.absolute-position.x + 200px, self.absolute-position.y + 10px); }
+            menu(x, y) => { AppState.open-ctx("user", p.id, x, y); }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    width: 28px;
+                    height: 28px;
+                    icon: Icons.more;
+                    icon-size: 16px;
+                    clicked => { AppState.open-ctx("user", p.id, self.absolute-position.x, self.absolute-position.y + 28px); }
+                }
+            }
+        }
+    }
+}

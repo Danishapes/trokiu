@@ -1,0 +1,24 @@
+// Reloj de las animaciones de los temas (v0.9.7). Un solo temporizador a 30
+// cuadros por segundo para toda la app, y solo con un tema de juego puesto y
+// "Reducir el movimiento" apagado: así no se gasta CPU de más.
+import { Theme } from "../theme.slint";
+
+export global Fx {
+    /// Segundos desde que arrancaron las animaciones.
+    in-out property <float> t: 0;
+    /// ¿Hay animaciones corriendo?
+    out property <bool> on: Theme.deco > 0 && !Theme.reduce-motion;
+
+    /// Va y viene entre -1 y 1 (`period` en segundos, `phase` desplaza).
+    public pure function wave(period: float, phase: float) -> float {
+        return sin((t / period + phase) * 360deg);
+    }
+    /// De 0 a 1 una y otra vez.
+    public pure function cycle(period: float, phase: float) -> float {
+        return mod(t / period + phase, 1.0);
+    }
+    /// true durante `on` segundos de cada `period` (destellos, parpadeos).
+    public pure function blink(period: float, on: float, phase: float) -> bool {
+        return mod(t + phase * period, period) < on;
+    }
+}

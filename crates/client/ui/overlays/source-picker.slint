@@ -1,0 +1,140 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { Prefs } from "../core/prefs.slint";
+
+// Elegir qué compartir
+export component SourcePicker inherits Rectangle {
+    if AppState.source-picker: Scrim {
+        dismiss => { AppState.source-picker = false; }
+    }
+    if AppState.source-picker: picker := Card {
+        property <length> cell-w: (self.width - 44px - 24px - 14px) / 3;
+        width: min(860px, parent.width - 60px);
+        height: min(620px, parent.height - 60px);
+        TouchArea { }
+        VerticalLayout {
+            padding: 22px;
+            spacing: 14px;
+            HorizontalLayout {
+                Text {
+                    text: "¿Qué quieres compartir?";
+                    color: Theme.text;
+                    font-size: 20px;
+                    font-weight: 800;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    icon: Icons.x;
+                    clicked => { AppState.source-picker = false; }
+                }
+            }
+            if AppState.sources-loading: Text {
+                text: "Buscando pantallas y ventanas…";
+                color: Theme.muted;
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: grid.preferred-height;
+                grid := VerticalLayout {
+                    width: parent.width;
+                    spacing: 12px;
+                    for row in ceil(AppState.sources.length / 3): HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        for k in 3: cell := Rectangle {
+                            property <int> idx: row * 3 + k;
+                            width: picker.cell-w;
+                            height: self.width * 9 / 16 + 50px;
+                            visible: self.idx < AppState.sources.length;
+                            border-radius: 10px;
+                            background: src-ta.has-hover ? Theme.active : Theme.bg-0;
+                            border-width: 2px;
+                            border-color: src-ta.has-hover ? Theme.accent : transparent;
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                Rectangle {
+                                    vertical-stretch: 1;
+                                    border-radius: 6px;
+                                    background: #000000;
+                                    clip: true;
+                                    Image {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        source: AppState.sources[cell.idx].thumb;
+                                        image-fit: contain;
+                                    }
+                                }
+                                Text {
+                                    text: AppState.sources[cell.idx].title;
+                                    color: Theme.text;
+                                    font-weight: 700;
+                                    font-size: 13px;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: AppState.sources[cell.idx].detail;
+                                    color: Theme.faint;
+                                    font-size: 11px;
+                                    overflow: elide;
+                                }
+                            }
+                            src-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    AppState.source-picker = false;
+                                    AppState.pick-source(cell.idx);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "Calidad";
+                        color: Theme.muted;
+                        font-size: 13px;
+                    }
+                }
+                ComboBox {
+                    width: 260px;
+                    model: ["720p · 30 fps", "1080p · 30 fps", "1080p · 60 fps", "1440p · 60 fps", "Original · 60 fps"];
+                    current-index: Prefs.stream-quality;
+                    selected => { Prefs.set-stream-quality(self.current-index); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: Prefs.stream-quality >= 2 ? "Usa más internet y CPU" : "";
+                        color: Theme.faint;
+                        font-size: 12px;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                Switch {
+                    on <=> AppState.share-audio;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: AppState.share-audio ? "Con el sonido del PC (sin el audio de Trokiu, así nadie se escucha a sí mismo)" : "Sin sonido";
+                        color: Theme.muted;
+                        font-size: 13px;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,78 @@
+// Tema Tormenta (estilo batalla en isla con tormenta que se cierra), v0.9.7:
+// nubes moradas que pasan, el anillo que se cierra, rayos y destellos de botín.
+import { Theme } from "../theme.slint";
+import { Fx } from "../core/fx.slint";
+
+/// Colores de rareza (genéricos de los juegos de botín).
+export global Rarity {
+    public pure function tint(r: int) -> color {
+        return r == 0 ? #9aa3ad : r == 1 ? #5fd35a : r == 2 ? #3aa6ff : r == 3 ? #b45cff : #ffb02e;
+    }
+    public pure function label(r: int) -> string {
+        return r == 0 ? "COMÚN" : r == 1 ? "POCO COMÚN" : r == 2 ? "RARO" : r == 3 ? "ÉPICO" : "LEGENDARIO";
+    }
+}
+
+export component StormDeco inherits Rectangle {
+    // Nubes de tormenta arriba (dos capas que se mueven)
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: 220px;
+        background: @linear-gradient(180deg, #9a4dff70 0%, #8a3dff30 45%, #8a3dff00 100%);
+    }
+    for i in 9: Rectangle {
+        property <length> w: 160px + mod(i * 53, 4) * 50px;
+        x: Fx.cycle(40 + mod(i, 3) * 15, i * 0.11) * (root.width + self.w) - self.w;
+        y: -40px + mod(i * 31, 5) * 22px;
+        width: self.w;
+        height: self.w * 0.45;
+        border-radius: self.height / 2;
+        background: @radial-gradient(circle, #b46bff40 0%, #b46bff00 70%);
+    }
+    // Anillo de la tormenta: se va cerrando y vuelve a empezar (cada 60 s)
+    property <float> close: Fx.cycle(60, 0);
+    Rectangle {
+        width: min(root.width, 900px) * (1.15 - root.close * 0.45);
+        height: self.width;
+        x: root.width * 0.78 - self.width / 2;
+        y: root.height * 0.92 - self.height / 2;
+        border-radius: self.width / 2;
+        border-width: 4px;
+        border-color: #c47bff;
+        background: #8a3dff14;
+        drop-shadow-color: #b46bff;
+        drop-shadow-blur: 18px;
+        opacity: 0.5;
+    }
+    // Destellos de botín que titilan
+    for i in 14: Rectangle {
+        property <float> tw: (Fx.wave(1.8 + mod(i, 4) * 0.5, i * 0.19) + 1) / 2;
+        x: root.width * mod(i * 41 + 7, 100) / 100;
+        y: (root.height - 60px) * mod(i * 29 + 11, 100) / 100;
+        width: (mod(i, 2) == 0 ? 5px : 8px) * (0.6 + self.tw * 0.6);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #ffe14a;
+        drop-shadow-color: #ffd23f;
+        drop-shadow-blur: 10px;
+        opacity: 0.3 + self.tw * 0.6;
+    }
+    // Rayo: cada 17 s, en un lugar distinto, con destello
+    property <bool> strike: Fx.blink(17, 0.22, 0.3);
+    property <int> spot: mod(floor(Fx.t / 17), 4);
+    if root.strike: Image {
+        source: @image-url("../art/bolt.svg");
+        colorize: #fff3a0;
+        x: root.width * (0.15 + root.spot * 0.2);
+        y: 0;
+        width: 70px;
+        height: 175px;
+        opacity: 0.85;
+    }
+    Rectangle {
+        background: #d9c2ff;
+        opacity: root.strike ? 0.08 : 0;
+    }
+}

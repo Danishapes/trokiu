@@ -1,0 +1,175 @@
+// Entrar o crear cuenta.
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component LoginView inherits Rectangle {
+    in property <bool> need-code;
+    in-out property <string> code;
+    in-out property <string> server;
+    in property <string> status;
+    in property <bool> busy;
+    in-out property <bool> register-mode;
+    in-out property <bool> advanced;
+    callback submit(string, string, string, bool);
+    background: Theme.bg-0;
+    TouchArea { }
+    HorizontalLayout {
+        // Lado de marca
+        Rectangle {
+            horizontal-stretch: 1;
+            background: @linear-gradient(150deg, #ff9a3d 0%, #ff5a5f 55%, #c23b6f 100%);
+            Rectangle {
+                x: parent.width * 0.55;
+                y: -parent.height * 0.15;
+                width: parent.width * 0.8;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #ffffff14;
+            }
+            Rectangle {
+                x: -parent.width * 0.2;
+                y: parent.height * 0.6;
+                width: parent.width * 0.6;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #00000014;
+            }
+            VerticalLayout {
+                padding: 56px;
+                spacing: 18px;
+                alignment: center;
+                Image {
+                    source: Icons.logo;
+                    width: 84px;
+                    height: 84px;
+                }
+                Text {
+                    text: "trokiu";
+                    color: #ffffff;
+                    font-size: 56px;
+                    font-weight: 900;
+                }
+                Text {
+                    text: "Tu gente, tus servidores, tu voz.\nLigero de verdad: hecho en Rust.";
+                    color: #ffffffe0;
+                    font-size: 19px;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 10px; }
+                for line in ["Chat, voz y video en un solo lugar", "Gasta hasta 6 veces menos memoria", "Cifrado en la voz y en la conexión"]: HorizontalLayout {
+                    spacing: 10px;
+                    Icon {
+                        icon: Icons.check;
+                        size: 18px;
+                        tint: #ffffff;
+                    }
+                    Text {
+                        text: line;
+                        color: #ffffff;
+                        font-size: 15px;
+                        font-weight: 600;
+                    }
+                }
+            }
+        }
+        // Formulario
+        Rectangle {
+            width: 460px;
+            background: Theme.bg-1;
+            VerticalLayout {
+                padding: 48px;
+                spacing: 16px;
+                alignment: center;
+                Text {
+                    text: root.register-mode ? "Crea tu cuenta" : "¡Qué bueno verte!";
+                    color: Theme.text;
+                    font-size: 28px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: root.register-mode ? "Elige un nombre de usuario: así te encontrarán tus amigos." : "Entra para seguir con tus conversaciones.";
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 6px; }
+                Field {
+                    label: "USUARIO";
+                    user := Input {
+                        placeholder: "tu_nombre";
+                        accepted => { pass.focus-input(); }
+                    }
+                }
+                Field {
+                    label: "CONTRASEÑA";
+                    pass := Input {
+                        password: true;
+                        placeholder: root.register-mode ? "mínimo 8 caracteres" : "";
+                        accepted => { root.submit(root.server, user.text, pass.text, root.register-mode); }
+                    }
+                }
+                if root.need-code && !root.register-mode: Field {
+                    label: "CÓDIGO DE VERIFICACIÓN (APP DE 2 PASOS)";
+                    Input {
+                        text <=> root.code;
+                        placeholder: "123456";
+                        accepted => { root.submit(root.server, user.text, pass.text, root.register-mode); }
+                    }
+                }
+                if root.advanced: Field {
+                    label: "SERVIDOR";
+                    Input {
+                        text <=> root.server;
+                    }
+                }
+                if root.status != "": Rectangle {
+                    border-radius: 8px;
+                    background: Theme.dnd.with-alpha(0.12);
+                    height: err.preferred-height + 18px;
+                    err := Text {
+                        width: parent.width - 24px;
+                        text: root.status;
+                        color: Theme.dnd;
+                        wrap: word-wrap;
+                        font-size: 13px;
+                    }
+                }
+                Btn {
+                    height: 44px;
+                    text: root.busy ? "Conectando…" : root.register-mode ? "Crear cuenta" : "Entrar";
+                    enabled: !root.busy;
+                    clicked => { root.submit(root.server, user.text, pass.text, root.register-mode); }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: root.register-mode ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?";
+                        color: Theme.muted;
+                    }
+                    Text {
+                        text: root.register-mode ? "Entrar" : "Crear una cuenta";
+                        color: Theme.link;
+                        font-weight: 700;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.register-mode = !root.register-mode; }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text {
+                        text: root.advanced ? "Ocultar servidor" : "Servidor";
+                        color: Theme.faint;
+                        font-size: 12px;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.advanced = !root.advanced; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- ventana ----------

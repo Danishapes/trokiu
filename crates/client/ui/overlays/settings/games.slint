@@ -1,0 +1,135 @@
+// Juegos registrados: lo que estás jugando y los juegos que agregaste a mano.
+import { ComboBox } from "std-widgets.slint";
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, IconButton, Btn, Input, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs, GameItem } from "../../core/prefs.slint";
+import { SetSep, SetHead, SetNote } from "common.slint";
+
+export component SettingsGames inherits VerticalLayout {
+    in-out property <string> game-name;
+    spacing: 16px;
+    // Lo que se ve ahora mismo
+    Rectangle {
+        border-radius: 12px;
+        background: Prefs.playing != "" ? Theme.ok.with-alpha(0.12) : Theme.bg-1;
+        border-width: 1px;
+        border-color: Prefs.playing != "" ? Theme.ok.with-alpha(0.5) : Theme.border;
+        height: now.preferred-height;
+        now := HorizontalLayout {
+            padding: 16px;
+            spacing: 14px;
+            Icon {
+                icon: Icons.gamepad;
+                size: 28px;
+                tint: Prefs.playing != "" ? Theme.ok : Theme.faint;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: Prefs.playing != "" ? "Jugando a " + Prefs.playing : "No se detecta ningún juego";
+                    color: Theme.text;
+                    font-weight: 800;
+                    font-size: 16px;
+                }
+                Text {
+                    text: !AppState.share-activity ? "Mostrar a qué juegas está apagado (Datos y privacidad)." : Prefs.playing != "" ? "Tus amigos lo ven en tu perfil y en la lista de miembros." : "¿Tu juego no sale? Ábrelo y agrégalo abajo.";
+                    color: Theme.faint;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    SetHead {
+        text: "Agregar un juego";
+    }
+    Text {
+        text: "Elige el programa de la lista de lo que tienes abierto y ponle el nombre que quieres que vean.";
+        color: Theme.muted;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        ComboBox {
+            horizontal-stretch: 1;
+            model: Prefs.running;
+            current-index <=> Prefs.running-pick;
+            enabled: Prefs.running.length > 0;
+        }
+        IconButton {
+            icon: Icons.refresh;
+            tip: "Volver a buscar";
+            clicked => { Prefs.scan-running(); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Input {
+            horizontal-stretch: 1;
+            text <=> root.game-name;
+            placeholder: "Nombre del juego (si lo dejas vacío, el del programa)";
+        }
+        Btn {
+            width: 130px;
+            text: "Agregar";
+            enabled: Prefs.running.length > 0;
+            clicked => {
+                Prefs.add-game(Prefs.running-pick, root.game-name);
+                root.game-name = "";
+            }
+        }
+    }
+    SetSep { }
+    SectionTitle {
+        text: "JUEGOS AGREGADOS — " + Prefs.games.length;
+    }
+    if Prefs.games.length == 0: Text {
+        text: "Todavía no agregaste ninguno. Los de Steam, Epic y los más conocidos se reconocen solos.";
+        color: Theme.faint;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    for g[i] in Prefs.games: Rectangle {
+        height: 54px;
+        border-radius: 10px;
+        background: Theme.bg-1;
+        border-width: 1px;
+        border-color: g.playing ? Theme.ok.with-alpha(0.6) : Theme.border;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 8px;
+            spacing: 12px;
+            Icon {
+                icon: Icons.gamepad;
+                size: 20px;
+                tint: g.playing ? Theme.ok : Theme.muted;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: g.name;
+                    color: Theme.text;
+                    font-weight: 700;
+                }
+                Text {
+                    text: g.playing ? "Jugando ahora · " + g.detail : g.detail;
+                    color: g.playing ? Theme.ok : Theme.faint;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.trash;
+                    tip: "Quitar";
+                    clicked => { Prefs.remove-game(i); }
+                }
+            }
+        }
+    }
+}

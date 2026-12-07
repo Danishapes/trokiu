@@ -1,0 +1,46 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Visor de imágenes
+export component ImageViewer inherits Rectangle {
+    if AppState.viewer-open: Scrim {
+        background: #000000e0;
+        dismiss => { AppState.viewer-open = false; }
+    }
+    if AppState.viewer-open: VerticalLayout {
+        padding: 40px;
+        spacing: 10px;
+        Image {
+            vertical-stretch: 1;
+            source: AppState.viewer-image;
+            image-fit: contain;
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            Text {
+                text: AppState.viewer-name;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+            Btn {
+                kind: 1;
+                height: 32px;
+                text: "Guardar";
+                has-icon: true;
+                icon: Icons.download;
+                clicked => { AppState.save-file(); }
+            }
+            Btn {
+                kind: 1;
+                height: 32px;
+                text: "Cerrar";
+                clicked => { AppState.viewer-open = false; }
+            }
+        }
+    }
+}

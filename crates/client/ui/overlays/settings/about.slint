@@ -1,0 +1,40 @@
+import { ListView, ComboBox, Slider, AboutSlint } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component SettingsAbout inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 14px;
+        Image {
+            source: Icons.logo;
+            width: 64px;
+            height: 64px;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: "Trokiu " + AppState.version;
+                color: Theme.text;
+                font-size: 18px;
+                font-weight: 800;
+            }
+            Text {
+                text: "Chat, voz y video. Hecho en Rust.";
+                color: Theme.muted;
+            }
+        }
+    }
+    Text {
+        text: "Íconos: Lucide (ISC). Reacciones: Twemoji © Twitter/X, CC-BY 4.0. Voz: Opus y RNNoise.";
+        color: Theme.faint;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    AboutSlint {
+        height: 160px;
+    }
+}

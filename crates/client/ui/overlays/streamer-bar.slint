@@ -1,0 +1,30 @@
+import { Theme, Icons } from "../theme.slint";
+import { Icon } from "../widgets.slint";
+import { Prefs } from "../core/prefs.slint";
+
+// Modo streamer encendido: barra morada arriba. Clic = apagarlo.
+export component StreamerBar inherits Rectangle {
+    height: 28px;
+    background: ta.has-hover ? #8a6bff : #7b5cff;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        Icon {
+            icon: Icons.cast;
+            size: 14px;
+            tint: #ffffff;
+        }
+        Text {
+            text: "Modo streamer activado · clic para apagarlo";
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        // 4 = apagar ahora (aunque OBS siga abierto)
+        clicked => { Prefs.set-streamer(4, false); }
+    }
+}

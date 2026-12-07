@@ -1,0 +1,178 @@
+// Menú de la izquierda de Ajustes, agrupado por temas.
+import { Theme, Icons } from "../../theme.slint";
+import { NavRow, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+
+/// Números de página: 0 perfiles · 1 voz y video · 2 acerca de · 3 notificaciones
+/// · 4 apariencia · 5 mi cuenta · 6 privacidad · 7 dispositivos · 8 accesibilidad
+/// · 9 atajos · 10 idioma y hora · 11 sistema · 12 modo streamer · 13 juegos · 14 todo incluido · 15 novedades
+export global SettingsPages {
+    public pure function title(tab: int) -> string {
+        return tab == 0 ? "Perfiles"
+            : tab == 1 ? "Voz y video"
+            : tab == 2 ? "Acerca de Trokiu"
+            : tab == 3 ? "Notificaciones"
+            : tab == 4 ? "Apariencia"
+            : tab == 5 ? "Mi cuenta"
+            : tab == 6 ? "Datos y privacidad"
+            : tab == 7 ? "Dispositivos"
+            : tab == 8 ? "Accesibilidad"
+            : tab == 9 ? "Atajos de teclado"
+            : tab == 10 ? "Idioma y hora"
+            : tab == 11 ? "Sistema"
+            : tab == 12 ? "Modo streamer"
+            : tab == 13 ? "Juegos registrados"
+            : tab == 15 ? "Novedades"
+            : "Todo incluido";
+    }
+}
+
+component Group inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: 10px;
+    padding-top: 12px;
+    padding-bottom: 4px;
+    SectionTitle {
+        text: root.text;
+    }
+}
+
+component Page inherits NavRow {
+    in property <int> tab;
+    active: AppState.settings-tab == root.tab;
+    clicked => {
+        AppState.settings-tab = root.tab;
+        if (root.tab == 7) {
+            Prefs.ask-sessions();
+        }
+        if (root.tab == 13) {
+            Prefs.scan-running();
+        }
+    }
+}
+
+export component SettingsNav inherits VerticalLayout {
+    width: 218px;
+    spacing: 2px;
+    alignment: start;
+    Group {
+        text: "AJUSTES DE USUARIO";
+    }
+    Page {
+        tab: 5;
+        icon: Icons.shield;
+        text: "Mi cuenta";
+    }
+    Page {
+        tab: 0;
+        icon: Icons.user;
+        text: "Perfiles";
+    }
+    Page {
+        tab: 6;
+        icon: Icons.lock;
+        text: "Datos y privacidad";
+    }
+    Page {
+        tab: 7;
+        icon: Icons.laptop;
+        text: "Dispositivos";
+    }
+    Rectangle {
+        height: 8px;
+    }
+    Page {
+        tab: 14;
+        icon: Icons.sparkles;
+        text: "Todo incluido";
+    }
+    Group {
+        text: "AJUSTES DE LA APLICACIÓN";
+    }
+    Page {
+        tab: 4;
+        icon: Icons.palette;
+        text: "Apariencia";
+    }
+    Page {
+        tab: 8;
+        icon: Icons.accessibility;
+        text: "Accesibilidad";
+    }
+    Page {
+        tab: 1;
+        icon: Icons.mic;
+        text: "Voz y video";
+    }
+    Page {
+        tab: 3;
+        icon: Icons.bell;
+        text: "Notificaciones";
+    }
+    Page {
+        tab: 9;
+        icon: Icons.keyboard;
+        text: "Atajos de teclado";
+    }
+    Page {
+        tab: 10;
+        icon: Icons.languages;
+        text: "Idioma y hora";
+    }
+    Page {
+        tab: 11;
+        icon: Icons.cpu;
+        text: "Sistema";
+    }
+    Page {
+        tab: 12;
+        icon: Icons.cast;
+        text: "Modo streamer";
+    }
+    Group {
+        text: "AJUSTES DE ACTIVIDAD";
+    }
+    Page {
+        tab: 13;
+        icon: Icons.gamepad;
+        text: "Juegos registrados";
+    }
+    Rectangle {
+        height: 8px;
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.border;
+    }
+    Rectangle {
+        height: 8px;
+    }
+    Page {
+        tab: 15;
+        icon: Icons.gift;
+        text: "Novedades";
+    }
+    Page {
+        tab: 2;
+        icon: Icons.info;
+        text: "Acerca de";
+    }
+    NavRow {
+        icon: Icons.logout;
+        text: "Cerrar sesión";
+        clicked => {
+            AppState.settings-open = false;
+            AppState.logout();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-top: 6px;
+        Text {
+            text: "Trokiu " + AppState.version;
+            color: Theme.faint;
+            font-size: 11px;
+        }
+    }
+}

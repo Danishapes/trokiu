@@ -1,0 +1,135 @@
+// Ajustes a pantalla completa: menú agrupado a la izquierda
+// y la página a la derecha (cada página vive en su propio archivo).
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { Icon } from "../widgets.slint";
+import { AppState } from "../core/state.slint";
+import { SettingsNav, SettingsPages } from "settings/nav.slint";
+import { SettingsAbout } from "settings/about.slint";
+import { SettingsAccount } from "settings/account.slint";
+import { SettingsAppearance } from "settings/appearance.slint";
+import { SettingsNotify } from "settings/notifications.slint";
+import { SettingsVoice } from "settings/voice.slint";
+import { SettingsProfile } from "settings/profile.slint";
+import { SettingsPrivacy } from "settings/privacy.slint";
+import { SettingsDevices } from "settings/devices.slint";
+import { SettingsAccess } from "settings/accessibility.slint";
+import { SettingsKeys } from "settings/keybinds.slint";
+import { SettingsClock } from "settings/language.slint";
+import { SettingsSystem } from "settings/system.slint";
+import { SettingsStreamer } from "settings/streamer.slint";
+import { SettingsGames } from "settings/games.slint";
+import { SettingsPerks } from "settings/perks.slint";
+import { SettingsNews } from "settings/news.slint";
+
+/// Botón redondo de cerrar con "ESC" debajo.
+component CloseEsc inherits VerticalLayout {
+    callback close();
+    spacing: 6px;
+    alignment: start;
+    ta := TouchArea {
+        width: 36px;
+        height: 36px;
+        mouse-cursor: pointer;
+        clicked => { root.close(); }
+        Rectangle {
+            border-radius: 18px;
+            border-width: 2px;
+            border-color: ta.has-hover ? Theme.text : Theme.faint;
+            background: ta.has-hover ? Theme.hover : transparent;
+            Icon {
+                icon: Icons.x;
+                size: 18px;
+                tint: ta.has-hover ? Theme.text : Theme.muted;
+            }
+        }
+    }
+    Text {
+        text: "ESC";
+        color: Theme.faint;
+        font-size: 12px;
+        font-weight: 700;
+        horizontal-alignment: center;
+    }
+}
+
+export component SettingsDialog inherits Rectangle {
+    if AppState.settings-open: Rectangle {
+        background: Theme.bg-2;
+        // Que los clics no pasen a lo de atrás (Esc cierra: lo maneja main.rs)
+        TouchArea { }
+        HorizontalLayout {
+            // ----- Menú -----
+            Rectangle {
+                // El espacio de sobra se reparte entre el menú y la página
+                width: max(240px, (root.width - 900px) / 2 + 240px);
+                background: Theme.bg-1;
+                ScrollView {
+                    content-height: nav-col.preferred-height;
+                    content-width: self.visible-width;
+                    nav-col := HorizontalLayout {
+                        width: parent.width;
+                        alignment: end;
+                        padding-top: 56px;
+                        padding-bottom: 24px;
+                        padding-right: 10px;
+                        padding-left: 12px;
+                        SettingsNav { }
+                    }
+                }
+            }
+            // ----- Página -----
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg-2;
+                page := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: body.preferred-height;
+                    body := HorizontalLayout {
+                        width: page.visible-width;
+                        alignment: start;
+                        padding-left: 40px;
+                        padding-right: 24px;
+                        padding-top: 56px;
+                        padding-bottom: 80px;
+                        spacing: 24px;
+                        VerticalLayout {
+                            preferred-width: 740px;
+                            max-width: 740px;
+                            min-width: 380px;
+                            horizontal-stretch: 1;
+                            spacing: 20px;
+                            alignment: start;
+                            Text {
+                                text: SettingsPages.title(AppState.settings-tab);
+                                color: Theme.text;
+                                font-family: Theme.display-font;
+                                font-size: Theme.title-size(22px);
+                                font-weight: 800;
+                            }
+                            if AppState.settings-tab == 0: SettingsProfile { }
+                            if AppState.settings-tab == 1: SettingsVoice { }
+                            if AppState.settings-tab == 2: SettingsAbout { }
+                            if AppState.settings-tab == 3: SettingsNotify { }
+                            if AppState.settings-tab == 4: SettingsAppearance { }
+                            if AppState.settings-tab == 5: SettingsAccount { }
+                            if AppState.settings-tab == 6: SettingsPrivacy { }
+                            if AppState.settings-tab == 7: SettingsDevices { }
+                            if AppState.settings-tab == 8: SettingsAccess { }
+                            if AppState.settings-tab == 9: SettingsKeys { }
+                            if AppState.settings-tab == 10: SettingsClock { }
+                            if AppState.settings-tab == 11: SettingsSystem { }
+                            if AppState.settings-tab == 12: SettingsStreamer { }
+                            if AppState.settings-tab == 13: SettingsGames { }
+                            if AppState.settings-tab == 14: SettingsPerks { }
+                            if AppState.settings-tab == 15: SettingsNews { }
+                        }
+                        CloseEsc {
+                            close => { AppState.settings-open = false; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

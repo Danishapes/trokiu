@@ -1,0 +1,140 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { Extras } from "../core/extras.slint";
+import { CreateGuildCard } from "create-guild.slint";
+
+// Diálogos
+export component Dialogs inherits Rectangle {
+    if AppState.dialog != 0: Scrim {
+        dismiss => {
+            AppState.dialog = 0;
+            Extras.create-step = 0;
+        }
+    }
+    // Crear o unirse a un servidor: ventana propia con plantillas
+    if AppState.dialog == 1: CreateGuildCard { }
+    if AppState.dialog != 0 && AppState.dialog != 1: Card {
+        width: 440px;
+        height: dlg.preferred-height;
+        TouchArea { }
+        dlg := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Text {
+                text: AppState.dialog == 1 ? "Crea un servidor o únete a uno"
+                    : AppState.dialog == 2 ? "Crear canal"
+                    : AppState.dialog == 3 ? "Renombrar servidor"
+                    : AppState.dialog == 4 ? "¿Borrar " + AppState.guild-name + "?"
+                    : AppState.dialog == 6 ? "Renombrar canal"
+                    : "¿Salir de " + AppState.guild-name + "?";
+                color: Theme.text;
+                font-size: 20px;
+                font-weight: 800;
+                wrap: word-wrap;
+            }
+            Text {
+                text: AppState.dialog == 1 ? "Ponle nombre a tu servidor, o pega el código de invitación que te pasaron."
+                    : AppState.dialog == 2 ? "Los canales de texto son para escribir; los de voz, para hablar."
+                    : AppState.dialog == 3 ? "Todos los miembros verán el nombre nuevo."
+                    : AppState.dialog == 4 ? "Se borrarán todos los canales y mensajes. No se puede deshacer."
+                    : AppState.dialog == 6 ? "Todos los miembros verán el nombre nuevo."
+                    : "Para volver necesitarás otra invitación.";
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            if AppState.dialog <= 3 || AppState.dialog == 6: Input {
+                text <=> AppState.dialog-text;
+                placeholder: AppState.dialog == 1 ? "Nombre o código de invitación" : AppState.dialog == 2 || AppState.dialog == 6 ? "nombre-del-canal" : "Nombre del servidor";
+                accepted => {
+                    if (AppState.dialog == 6) {
+                        AppState.rename-channel(AppState.dialog-target, self.text);
+                        AppState.dialog = 0;
+                    } else if (AppState.dialog == 3) {
+                        AppState.rename-guild(self.text);
+                        AppState.dialog = 0;
+                    } else if (AppState.dialog == 2) {
+                        AppState.create-channel(self.text, false);
+                        AppState.dialog = 0;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Btn {
+                    kind: 1;
+                    text: "Cancelar";
+                    clicked => { AppState.dialog = 0; }
+                }
+                if AppState.dialog == 1: Btn {
+                    kind: 1;
+                    text: "Unirme con código";
+                    clicked => {
+                        AppState.join-guild(AppState.dialog-text);
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 1: Btn {
+                    text: "Crear servidor";
+                    clicked => {
+                        AppState.create-guild(AppState.dialog-text);
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 2: Btn {
+                    kind: 1;
+                    text: "De voz";
+                    has-icon: true;
+                    icon: Icons.volume;
+                    clicked => {
+                        AppState.create-channel(AppState.dialog-text, true);
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 2: Btn {
+                    text: "De texto";
+                    has-icon: true;
+                    icon: Icons.hash;
+                    clicked => {
+                        AppState.create-channel(AppState.dialog-text, false);
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 3: Btn {
+                    text: "Guardar";
+                    clicked => {
+                        AppState.rename-guild(AppState.dialog-text);
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 4: Btn {
+                    kind: 2;
+                    text: "Borrar servidor";
+                    clicked => {
+                        AppState.delete-guild();
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 5: Btn {
+                    kind: 2;
+                    text: "Salir";
+                    clicked => {
+                        AppState.leave-guild();
+                        AppState.dialog = 0;
+                    }
+                }
+                if AppState.dialog == 6: Btn {
+                    text: "Guardar";
+                    clicked => {
+                        AppState.rename-channel(AppState.dialog-target, AppState.dialog-text);
+                        AppState.dialog = 0;
+                    }
+                }
+            }
+        }
+    }
+}

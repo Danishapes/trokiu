@@ -1,0 +1,125 @@
+// Tema Neón tropical (estilo ciudad de playa de los 80), v0.9.7: atardecer,
+// palmeras, cuadrícula de neón que avanza, estrellas y un letrero que falla.
+import { Theme } from "../theme.slint";
+import { Fx } from "../core/fx.slint";
+
+/// Letrero de neón: texto con resplandor (copias corridas) que parpadea a veces.
+export component NeonSign inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: #ff4fae;
+    in property <length> size: 34px;
+    property <bool> off: Fx.blink(7, 0.09, 0) || Fx.blink(7, 0.05, 0.03) || Fx.blink(23, 0.6, 0.4);
+    width: main.preferred-width + 12px;
+    height: main.preferred-height + 12px;
+    for k in 4: Text {
+        x: 6px + (k == 0 ? -2px : k == 1 ? 2px : 0px);
+        y: 6px + (k == 2 ? -2px : k == 3 ? 2px : 0px);
+        text: root.text;
+        font-family: "Pacifico";
+        font-size: root.size;
+        color: root.tint.with-alpha(root.off ? 0.05 : 0.28);
+    }
+    main := Text {
+        x: 6px;
+        y: 6px;
+        text: root.text;
+        font-family: "Pacifico";
+        font-size: root.size;
+        color: root.off ? root.tint.with-alpha(0.25) : #ffe3f4;
+    }
+}
+
+export component NeonDeco inherits Rectangle {
+    // Estrellas que titilan (arriba)
+    for i in 26: Rectangle {
+        x: root.width * mod(i * 61 + 13, 100) / 100;
+        y: root.height * 0.42 * mod(i * 29 + 7, 100) / 100;
+        width: mod(i, 3) == 0 ? 3px : 2px;
+        height: self.width;
+        background: #ffffff;
+        opacity: 0.15 + (Fx.wave(2 + mod(i, 5), i * 0.13) + 1) * 0.22;
+    }
+    // Sol de atardecer a rayas, sube y baja muy despacio
+    sun := Rectangle {
+        width: min(root.width * 0.42, 420px);
+        height: self.width;
+        x: root.width - self.width * 0.78;
+        y: root.height - self.height * 0.72 + Fx.wave(16, 0) * 10px;
+        border-radius: self.width / 2;
+        background: @linear-gradient(180deg, #ffe066 0%, #ff8a3d 45%, #ff2fa0 100%);
+        opacity: 0.26;
+        clip: true;
+        for k in 7: Rectangle {
+            x: 0;
+            y: sun.height * (0.52 + k * 0.07);
+            width: sun.width;
+            height: 3px + k * 1.6px;
+            background: Theme.bg-2;
+        }
+    }
+    // Horizonte con brillo
+    Rectangle {
+        x: 0;
+        y: root.height - 150px;
+        width: root.width;
+        height: 2px;
+        background: #ff4fae;
+        drop-shadow-color: #ff2fa0;
+        drop-shadow-blur: 12px;
+        opacity: 0.55;
+    }
+    // Cuadrícula que avanza hacia ti (las líneas bajan y se separan)
+    for k in 10: Rectangle {
+        property <float> d: mod(k + Fx.cycle(1.6, 0), 10) / 10;
+        x: 0;
+        y: root.height - 150px + self.d * self.d * 150px;
+        width: root.width;
+        height: 1px;
+        background: #ff4fae;
+        opacity: 0.12 + self.d * 0.3;
+    }
+    // Líneas que van al horizonte
+    for k in 13: Rectangle {
+        x: root.width / 2 + (k - 6) * root.width / 9;
+        y: root.height - 150px;
+        width: 1px;
+        height: 150px;
+        background: @linear-gradient(180deg, #ff4fae00 0%, #ff4fae55 100%);
+    }
+    // Palmeras a los lados
+    Image {
+        source: @image-url("../art/palm.svg");
+        colorize: #12061f;
+        x: -30px;
+        y: root.height - 330px;
+        width: 170px;
+        height: 340px;
+        opacity: 0.85;
+    }
+    Image {
+        source: @image-url("../art/palm.svg");
+        colorize: #12061f;
+        x: 70px;
+        y: root.height - 250px;
+        width: 120px;
+        height: 240px;
+        opacity: 0.75;
+    }
+    // Letrero de neón
+    NeonSign {
+        x: root.width - self.width - 30px;
+        y: root.height - 330px;
+        opacity: 0.55;
+        text: "Trokiu Beach";
+        tint: #ff4fae;
+        size: 32px;
+    }
+    NeonSign {
+        x: root.width - self.width - 50px;
+        y: root.height - 282px;
+        opacity: 0.55;
+        text: "abierto toda la noche";
+        tint: #39e6ff;
+        size: 16px;
+    }
+}

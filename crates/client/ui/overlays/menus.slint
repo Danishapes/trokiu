@@ -1,0 +1,155 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Menús
+export component Menus inherits Rectangle {
+    if AppState.status-menu: Scrim {
+        background: transparent;
+        dismiss => { AppState.status-menu = false; }
+    }
+    if AppState.status-menu: Card {
+        x: 80px;
+        y: parent.height - self.height - 66px;
+        width: 236px;
+        height: sm.preferred-height;
+        sm := VerticalLayout {
+            padding: 8px;
+            spacing: 2px;
+            for s[i] in [0, 1, 2, 3]: MenuItem {
+                has-dot: true;
+                dot: Sts.color(s);
+                text: s == 3 ? "Invisible" : Sts.label(s);
+                hint: s == 2 ? "No recibirás avisos" : s == 3 ? "Los demás te verán desconectado" : "";
+                clicked => {
+                    AppState.status-menu = false;
+                    AppState.set-status(s);
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            MenuItem {
+                text: "Editar perfil";
+                icon: Icons.pencil;
+                clicked => {
+                    AppState.status-menu = false;
+                    AppState.profile-draft = AppState.me-status-text;
+                    AppState.settings-tab = 0;
+                    AppState.settings-open = true;
+                    AppState.settings-opened();
+                }
+            }
+        }
+    }
+    if AppState.guild-menu && AppState.view == 1: Scrim {
+        background: transparent;
+        dismiss => { AppState.guild-menu = false; }
+    }
+    if AppState.guild-menu && AppState.view == 1: Card {
+        x: 80px;
+        y: 58px;
+        width: 236px;
+        height: gm.preferred-height;
+        gm := VerticalLayout {
+            padding: 8px;
+            spacing: 2px;
+            if AppState.invite != "": MenuItem {
+                text: "Copiar invitación";
+                hint: "Código: " + AppState.invite;
+                icon: Icons.copy;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.copy-invite();
+                }
+            }
+            if AppState.can-admin: MenuItem {
+                text: "Ajustes del servidor";
+                hint: "Roles, miembros y baneos";
+                icon: Icons.shield;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.open-guild-settings();
+                }
+            }
+            if AppState.can-channels: MenuItem {
+                text: "Crear canal";
+                icon: Icons.plus;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.category-add(-1);
+                }
+            }
+            if AppState.can-channels: MenuItem {
+                text: "Crear categoría";
+                icon: Icons.plus;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.create-category();
+                }
+            }
+            if AppState.can-guild: MenuItem {
+                text: "Renombrar servidor";
+                icon: Icons.pencil;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.dialog-text = AppState.guild-name;
+                    AppState.dialog = 3;
+                }
+            }
+            if AppState.can-guild: MenuItem {
+                text: "Nuevo código de invitación";
+                icon: Icons.refresh;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.new-invite();
+                }
+            }
+            if AppState.can-guild: MenuItem {
+                text: "Cambiar ícono del servidor";
+                icon: Icons.image-up;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.change-guild-icon();
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-top: 4px;
+                SectionTitle {
+                    text: "AVISOS DE ESTE SERVIDOR";
+                }
+            }
+            for n[i] in ["Todos los mensajes", "Solo @menciones", "Nada"]: MenuItem {
+                text: n;
+                has-dot: true;
+                dot: AppState.guild-notify == i ? Theme.accent : Theme.active;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.set-guild-notify(i);
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+            MenuItem {
+                text: AppState.is-owner ? "Borrar servidor" : "Salir del servidor";
+                icon: AppState.is-owner ? Icons.trash : Icons.logout;
+                danger: true;
+                clicked => {
+                    AppState.guild-menu = false;
+                    AppState.dialog = AppState.is-owner ? 4 : 5;
+                }
+            }
+        }
+    }
+}

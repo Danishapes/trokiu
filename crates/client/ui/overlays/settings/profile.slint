@@ -1,0 +1,282 @@
+// Perfiles: foto (también GIF animado), banner, color, pronombres, "sobre mí",
+// estado y una foto distinta por servidor. A la derecha, cómo te ven los demás.
+import { ComboBox, TextEdit } from "std-widgets.slint";
+import { Theme, Icons } from "../../theme.slint";
+import { Avatar, Btn, Input, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Field } from "../../core/parts.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSep, SetHead } from "common.slint";
+
+/// Colores para el perfil (el mismo orden que `ACCENTS` en Rust).
+export global ProfileColors {
+    out property <[color]> list: [#ff7a45, #ff4d6d, #e83a5a, #b45cff, #7b5cff, #4a90ff, #36c2ff, #22c79a, #4cc46a, #f2b632, #ff7eb3, #6e7280];
+}
+
+/// Tarjeta de vista previa (como te ven los demás).
+component Preview inherits Rectangle {
+    width: 270px;
+    height: col.preferred-height;
+    border-radius: 12px;
+    background: Theme.bg-1;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+    // Banner: imagen, color elegido o el degradado de la app
+    Rectangle {
+        y: 0;
+        height: 106px;
+        background: Prefs.has-banner ? transparent : Prefs.accent >= 0 ? Prefs.accent-color : Theme.accent-grad;
+        if Prefs.has-banner: Image {
+            width: parent.width;
+            height: parent.height;
+            source: Prefs.banner;
+            image-fit: cover;
+        }
+    }
+    col := VerticalLayout {
+        padding: 16px;
+        padding-top: 62px;
+        spacing: 8px;
+        Rectangle {
+            width: 88px;
+            height: 88px;
+            border-radius: 44px;
+            background: Theme.bg-1;
+            Avatar {
+                size: 78px;
+                src: AppState.me-avatar;
+                has-src: AppState.me-has-avatar;
+                initial: AppState.me-initial;
+                tint: AppState.me-color;
+            }
+        }
+        Rectangle {
+            border-radius: 10px;
+            background: Theme.bg-0;
+            height: inner.preferred-height;
+            inner := VerticalLayout {
+                padding: 12px;
+                spacing: 6px;
+                Text {
+                    text: AppState.me-name;
+                    color: Theme.text;
+                    font-size: 18px;
+                    font-weight: 900;
+                }
+                if Prefs.pronouns-draft != "": Text {
+                    text: Prefs.pronouns-draft;
+                    color: Theme.muted;
+                    font-size: 13px;
+                }
+                if AppState.profile-draft != "": Text {
+                    text: AppState.profile-draft;
+                    color: Theme.muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                if Prefs.bio-draft != "": Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                }
+                if Prefs.bio-draft != "": SectionTitle {
+                    text: "SOBRE MÍ";
+                }
+                if Prefs.bio-draft != "": Text {
+                    text: Prefs.bio-draft;
+                    color: Theme.text;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+export component SettingsProfile inherits VerticalLayout {
+    spacing: 18px;
+    HorizontalLayout {
+        spacing: 24px;
+        // ----- Lo que se edita -----
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 16px;
+            alignment: start;
+            Field {
+                label: "FOTO DE PERFIL";
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Btn {
+                        text: "Cambiar foto";
+                        clicked => { AppState.change-avatar(); }
+                    }
+                }
+                Text {
+                    text: "Puede ser un GIF animado.";
+                    color: Theme.faint;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+            Field {
+                label: "BANNER";
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Btn {
+                        kind: 1;
+                        text: "Cambiar banner";
+                        clicked => { Prefs.pick-banner(); }
+                    }
+                    if Prefs.has-banner: Btn {
+                        kind: 1;
+                        text: "Quitar";
+                        clicked => { Prefs.clear-banner(); }
+                    }
+                }
+            }
+            Field {
+                label: "COLOR DEL PERFIL";
+                FlexboxLayout {
+                    spacing: 6px;
+                    for c[i] in ProfileColors.list: cta := TouchArea {
+                        width: 26px;
+                        height: 26px;
+                        mouse-cursor: pointer;
+                        clicked => { Prefs.set-accent(Prefs.accent == i ? -1 : i); }
+                        Rectangle {
+                            border-radius: 13px;
+                            background: c;
+                            border-width: Prefs.accent == i ? 3px : cta.has-hover ? 2px : 0px;
+                            border-color: Theme.text;
+                        }
+                    }
+                }
+                Text {
+                    text: Prefs.has-banner ? "Se ve en los bordes cuando no carga el banner." : "Se usa de fondo arriba de tu perfil si no tienes banner.";
+                    color: Theme.faint;
+                    font-size: 12px;
+                }
+            }
+            Field {
+                label: "PRONOMBRES";
+                Input {
+                    text <=> Prefs.pronouns-draft;
+                    placeholder: "Por ejemplo: él/ella/elle";
+                    edited => { Prefs.about-edited(); }
+                }
+            }
+            Field {
+                label: "SOBRE MÍ";
+                Rectangle {
+                    height: 96px;
+                    TextEdit {
+                        width: 100%;
+                        height: 100%;
+                        text <=> Prefs.bio-draft;
+                        wrap: word-wrap;
+                        edited => { Prefs.about-edited(); }
+                    }
+                    // Placeholder propio: el de TextEdit sale casi blanco
+                    if Prefs.bio-draft == "": Text {
+                        x: 13px;
+                        y: 10px;
+                        text: "Cuéntale a la gente algo de ti";
+                        color: Theme.faint;
+                        font-size: 14px;
+                    }
+                }
+                Text {
+                    text: Prefs.bio-draft.character-count + " / 190";
+                    color: Prefs.bio-draft.character-count > 190 ? Theme.dnd : Theme.faint;
+                    font-size: 11px;
+                    horizontal-alignment: right;
+                }
+            }
+            if Prefs.about-dirty: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Btn {
+                    text: "Guardar cambios";
+                    enabled: Prefs.bio-draft.character-count <= 190;
+                    clicked => { Prefs.save-about(); }
+                }
+            }
+            Field {
+                label: "ESTADO PERSONALIZADO";
+                HorizontalLayout {
+                    spacing: 10px;
+                    Input {
+                        horizontal-stretch: 1;
+                        text <=> AppState.profile-draft;
+                        placeholder: "¿Qué estás haciendo?";
+                        accepted => { AppState.save-profile(self.text); }
+                    }
+                    Btn {
+                        width: 130px;
+                        text: "Guardar";
+                        clicked => { AppState.save-profile(AppState.profile-draft); }
+                    }
+                }
+            }
+        }
+        // ----- Vista previa -----
+        VerticalLayout {
+            spacing: 8px;
+            alignment: start;
+            SectionTitle {
+                text: "VISTA PREVIA";
+            }
+            Preview { }
+        }
+    }
+    SetSep { }
+    SetHead {
+        text: "Foto distinta en cada servidor";
+    }
+    Text {
+        text: "Elige un servidor y ponle otra foto: los de ese servidor verán esa en vez de la de siempre.";
+        color: Theme.muted;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    if Prefs.guild-names.length == 0: Text {
+        text: "Todavía no estás en ningún servidor.";
+        color: Theme.faint;
+        font-size: 13px;
+    }
+    if Prefs.guild-names.length > 0: HorizontalLayout {
+        spacing: 14px;
+        Avatar {
+            size: 56px;
+            src: Prefs.has-guild-avatar ? Prefs.guild-avatar : AppState.me-avatar;
+            has-src: Prefs.has-guild-avatar || AppState.me-has-avatar;
+            initial: AppState.me-initial;
+            tint: AppState.me-color;
+        }
+        VerticalLayout {
+            spacing: 8px;
+            horizontal-stretch: 1;
+            ComboBox {
+                model: Prefs.guild-names;
+                current-index <=> Prefs.guild-index;
+                selected => { Prefs.guild-changed(self.current-index); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Btn {
+                    kind: 1;
+                    text: "Cambiar foto en este servidor";
+                    clicked => { Prefs.pick-guild-avatar(); }
+                }
+                if Prefs.has-guild-avatar: Btn {
+                    kind: 1;
+                    text: "Usar la de siempre";
+                    clicked => { Prefs.clear-guild-avatar(); }
+                }
+            }
+        }
+    }
+}

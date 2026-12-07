@@ -1,0 +1,307 @@
+import { Fx } from "../core/fx.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "items.slint";
+
+// ---------- piezas básicas ----------
+
+/// Ícono teñido. Es un contenedor que centra la imagen: dentro de una fila
+/// queda siempre centrado en vertical.
+export component Icon inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.muted;
+    in property <length> size: 20px;
+    width: root.size;
+    min-height: root.size;
+    Image {
+        source: root.icon;
+        colorize: root.tint;
+        width: root.size;
+        height: root.size;
+        image-fit: contain;
+        // En Bloques los íconos son de 16 px: se agrandan sin suavizar (cuadritos nítidos)
+        image-rendering: Theme.deco == 1 ? pixelated : smooth;
+    }
+}
+
+export component Avatar inherits Rectangle {
+    in property <image> src;
+    in property <bool> has-src;
+    in property <string> initial;
+    in property <color> tint: Theme.accent;
+    in property <length> size: 40px;
+    // -1 sin punto de estado
+    in property <int> status: -1;
+    in property <color> ring: Theme.bg-1;
+    in property <bool> speaking;
+    width: root.size;
+    height: root.size;
+    if root.speaking: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.size + 6px;
+        height: root.size + 6px;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.ok;
+    }
+    Rectangle {
+        border-radius: root.size / 2;
+        background: root.has-src ? Theme.bg-3 : root.tint;
+        clip: true;
+        if root.has-src: Image {
+            width: root.size;
+            height: root.size;
+            source: root.src;
+            image-fit: cover;
+        }
+        if !root.has-src: Text {
+            text: root.initial;
+            color: #16171c;
+            font-weight: 800;
+            font-size: root.size * 0.4;
+        }
+    }
+    if root.status >= 0: Rectangle {
+        width: root.size * 0.32 + 5px;
+        height: self.width;
+        x: root.size - self.width + 3px;
+        y: root.size - self.height + 3px;
+        border-radius: self.width / 2;
+        background: root.ring;
+        Rectangle {
+            width: parent.width - 6px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Sts.color(root.status);
+        }
+    }
+}
+
+/// Texto que aparece al pasar el ratón por un botón (lo dibuja TipLayer, encima de todo).
+export global Tip {
+    in-out property <string> text;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <bool> above;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    /// Qué hace el botón (sale al pasar el ratón).
+    in property <string> tip;
+    in property <bool> tip-above;
+    in property <length> icon-size: 20px;
+    in property <color> tint: Theme.muted;
+    in property <bool> active;
+    in property <color> active-tint: Theme.text;
+    in property <brush> active-bg: Theme.active;
+    in property <bool> danger;
+    in property <bool> warn;
+    callback clicked;
+    width: 34px;
+    height: 34px;
+    border-radius: Theme.r(8px);
+    background: root.warn ? Theme.dnd.with-alpha(0.16)
+        : root.danger && ta.has-hover ? Theme.dnd.with-alpha(0.2)
+        : root.active ? root.active-bg
+        : ta.has-hover ? Theme.hover : transparent;
+    Icon {
+        icon: root.icon;
+        size: root.icon-size;
+        tint: root.warn || root.danger ? Theme.dnd : root.active ? root.active-tint : ta.has-hover ? Theme.text : root.tint;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Tip.text = "";
+            root.clicked();
+        }
+        changed has-hover => {
+            if (self.has-hover && root.tip != "") {
+                Tip.text = root.tip;
+                Tip.above = root.tip-above;
+                Tip.x = root.absolute-position.x + root.width / 2;
+                Tip.y = root.tip-above ? root.absolute-position.y - 6px : root.absolute-position.y + root.height + 6px;
+            } else if (Tip.text == root.tip) {
+                Tip.text = "";
+            }
+        }
+    }
+}
+
+/// kind: 0 principal (degradado) · 1 neutro · 2 peligro · 3 verde
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <int> kind: 0;
+    in property <bool> enabled: true;
+    callback clicked;
+    horizontal-stretch: 0;
+    height: 38px;
+    min-width: 90px;
+    border-radius: Theme.r(9px);
+    opacity: root.enabled ? 1 : 0.5;
+    background: root.kind == 0 ? Theme.accent-grad
+        : root.kind == 2 ? (ta.has-hover ? Theme.dnd.brighter(0.12) : Theme.dnd)
+        : root.kind == 3 ? (ta.has-hover ? Theme.ok.brighter(0.1) : Theme.ok)
+        : (ta.has-hover ? Theme.active : Theme.bg-3);
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: root.kind == 0 && ta.has-hover ? #ffffff14 : transparent;
+    }
+    // Bloques: relieve de bloque (luz arriba, sombra abajo; al apretar se invierte)
+    if Theme.deco == 1: Rectangle {
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 3px;
+            background: ta.pressed ? #00000055 : #ffffff40;
+        }
+        Rectangle {
+            x: 0;
+            y: parent.height - 3px;
+            width: parent.width;
+            height: 3px;
+            background: ta.pressed ? #ffffff40 : #00000060;
+        }
+    }
+    // Tormenta: brillo que cruza el botón al pasar el ratón
+    if Theme.deco == 4 && ta.has-hover: Rectangle {
+        clip: true;
+        border-radius: parent.border-radius;
+        Rectangle {
+            x: (Fx.cycle(1.2, 0) * 1.6 - 0.3) * parent.width;
+            width: 30px;
+            background: @linear-gradient(90deg, #ffffff00 0%, #ffffff40 50%, #ffffff00 100%);
+        }
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        alignment: center;
+        if root.has-icon: Icon {
+            icon: root.icon;
+            size: 16px;
+            tint: root.kind == 1 ? Theme.text : #ffffff;
+        }
+        Text {
+            text: root.text;
+            color: root.kind == 1 ? Theme.text : #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Input inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> password;
+    in property <length> font-size: 14px;
+    in property <color> fill: Theme.bg-0;
+    in property <bool> enabled: true;
+    callback accepted();
+    callback edited();
+    public function focus-input() {
+        ti.focus();
+    }
+    height: 42px;
+    border-radius: Theme.r(9px);
+    background: root.fill;
+    border-width: 1px;
+    border-color: ti.has-focus ? Theme.accent.with-alpha(0.75) : Theme.border;
+    animate border-color { duration: Theme.reduce-motion ? 0ms : 120ms; }
+    HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 13px;
+        Rectangle {
+            if ti.text == "": Text {
+                width: 100%;
+                height: 100%;
+                text: root.placeholder;
+                color: Theme.faint;
+                font-size: root.font-size;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            ti := TextInput {
+                width: 100%;
+                height: 100%;
+                text <=> root.text;
+                enabled: root.enabled;
+                single-line: true;
+                vertical-alignment: center;
+                input-type: root.password ? InputType.password : InputType.text;
+                color: Theme.text;
+                font-size: root.font-size;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.text;
+                accepted => { root.accepted(); }
+                edited => { root.edited(); }
+            }
+        }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in-out property <bool> on;
+    callback toggled(bool);
+    width: 42px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.on ? Theme.ok : Theme.active;
+    animate background { duration: Theme.reduce-motion ? 0ms : 150ms; }
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        y: 3px;
+        x: root.on ? parent.width - 21px : 3px;
+        border-radius: 9px;
+        background: #ffffff;
+        animate x { duration: Theme.reduce-motion ? 0ms : 150ms; easing: ease-out; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.on = !root.on;
+            root.toggled(root.on);
+        }
+    }
+}
+
+export component Badge inherits Rectangle {
+    in property <int> count;
+    height: 18px;
+    min-width: 18px;
+    border-radius: 9px;
+    background: Theme.dnd;
+    HorizontalLayout {
+        padding-left: 5px;
+        padding-right: 5px;
+        Text {
+            text: root.count > 99 ? "99+" : root.count;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component SectionTitle inherits Text {
+    color: Theme.faint;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+

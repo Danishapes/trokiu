@@ -1,0 +1,28 @@
+// Dibujo de fondo del chat según el tema (detrás de los mensajes). Cada tema
+// vive en su propio archivo en ui/themes.
+import { Theme } from "../theme.slint";
+import { BlocksDeco } from "../themes/bloques.slint";
+import { NeonDeco } from "../themes/neon.slint";
+import { PandemicDeco } from "../themes/pandemia.slint";
+import { StormDeco } from "../themes/tormenta.slint";
+
+/// El dibujo del tema actual (nada en Oscuro, Claro y Negro).
+export component ChatDeco inherits Rectangle {
+    clip: true;
+    if Theme.deco == 1: BlocksDeco {
+        width: root.width;
+        height: root.height;
+    }
+    if Theme.deco == 2: NeonDeco {
+        width: root.width;
+        height: root.height;
+    }
+    if Theme.deco == 3: PandemicDeco {
+        width: root.width;
+        height: root.height;
+    }
+    if Theme.deco == 4: StormDeco {
+        width: root.width;
+        height: root.height;
+    }
+}

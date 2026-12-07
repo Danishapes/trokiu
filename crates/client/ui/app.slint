@@ -1,0 +1,179 @@
+// Letras de los temas (v0.9.6; las baja assets.sh)
+import "fonts/VT323-Regular.ttf";
+import "fonts/Righteous-Regular.ttf";
+import "fonts/SpecialElite-Regular.ttf";
+import "fonts/LuckiestGuy-Regular.ttf";
+import "fonts/Pacifico-Regular.ttf";
+import { ListView, ComboBox, AboutSlint, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "theme.slint";
+import {
+    MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle,
+    NavRow, PersonRow, MessageRow, MiniMessage, SourceItem
+} from "widgets.slint";
+
+
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "core/types.slint";
+import { AppState } from "core/state.slint";
+import { LoginView } from "views/login.slint";
+import { SplashView } from "views/splash.slint";
+import { ContentColumn } from "views/content.slint";
+import { Sidebar } from "views/sidebar.slint";
+import { Rail } from "views/rail.slint";
+import { ContextMenu } from "overlays/context-menu.slint";
+import { TipLayer } from "overlays/tooltip.slint";
+import { QuickSwitcher } from "overlays/quick-switcher.slint";
+import { UpdateBar } from "overlays/update-banner.slint";
+import { StreamerBar } from "overlays/streamer-bar.slint";
+import { Prefs, SessionItem, GameItem } from "core/prefs.slint";
+import { Extras, TemplateItem, NewsItem } from "core/extras.slint";
+import { NewsSheet } from "overlays/news-sheet.slint";
+import { Fx } from "core/fx.slint";
+import { GroupDialog } from "overlays/group.slint";
+import { Soundboard } from "overlays/soundboard.slint";
+import { ForwardDialog } from "overlays/forward.slint";
+import { EmojiPicker } from "overlays/emoji-picker.slint";
+import { Suggestions } from "overlays/suggest.slint";
+import { PromptDialog } from "overlays/prompt.slint";
+import { GuildSettings } from "overlays/guild-settings.slint";
+import { ChannelEdit } from "overlays/channel-edit.slint";
+import { Toast } from "overlays/toast.slint";
+import { DropHint } from "overlays/drop.slint";
+import { FullscreenVideo } from "overlays/fullscreen.slint";
+import { ImageViewer } from "overlays/viewer.slint";
+import { IncomingCall } from "overlays/incoming-call.slint";
+import { SettingsDialog } from "overlays/settings.slint";
+import { VolumeDialog } from "overlays/volume.slint";
+import { SourcePicker } from "overlays/source-picker.slint";
+import { ProfileCard } from "overlays/profile.slint";
+import { Dialogs } from "overlays/dialogs.slint";
+import { Menus } from "overlays/menus.slint";
+
+export { MsgItem, ReactionItem, PersonItem, SourceItem, TextBlock, AttachItem, RunItem, Theme }
+export { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson }
+export { AppState, Prefs, SessionItem, GameItem, Extras, TemplateItem, NewsItem, Fx }
+
+export component AppWindow inherits Window {
+    title: AppState.window-title;
+    icon: Prefs.app-icon > 0 ? Prefs.app-icon-image : @image-url("../assets/icon-64.png");
+    preferred-width: 1240px;
+    preferred-height: 760px;
+    min-width: 900px;
+    min-height: 540px;
+    background: Theme.bg-0;
+    default-font-size: 14px;
+
+    // Reloj de las animaciones de los temas (solo corre si hace falta)
+    Timer {
+        interval: 33ms;
+        running: Fx.on;
+        triggered => { Fx.t += 0.033; }
+    }
+
+    // El chat vive en views/chat.slint; Rust llama a estas tres.
+    public function scroll-to-bottom() { content.scroll-to-bottom(); }
+    public function scroll-to-row(i: int, n: int) { content.scroll-to-row(i, n); }
+    public pure function near-bottom() -> bool { return content.near-bottom(); }
+    public function focus-composer() { content.focus-composer(); }
+
+    VerticalLayout {
+        // ===== Aviso de versión nueva (empuja todo hacia abajo) =====
+        if AppState.logged-in && AppState.update-version != "": UpdateBar { }
+        if AppState.logged-in && Prefs.streamer-on: StreamerBar { }
+
+        HorizontalLayout {
+            // ===== Columna 1: inicio y servidores =====
+            Rail { }
+
+            // ===== Columna 2: barra lateral =====
+            Sidebar { }
+
+            // ===== Columna 3: contenido =====
+            content := ContentColumn { }
+        }
+    }
+
+    // ===== Menús =====
+    Menus { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Diálogos =====
+    Dialogs { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Perfil de alguien =====
+    ProfileCard { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Elegir qué compartir =====
+    SourcePicker { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Volumen de una persona =====
+    VolumeDialog { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Ajustes =====
+    SettingsDialog { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Llamada entrante =====
+    IncomingCall { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Visor de imágenes =====
+    ImageViewer { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Pantalla completa (un video) =====
+    FullscreenVideo { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Arrastrar archivos =====
+    DropHint { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Aviso flotante =====
+    Toast { x: 0; y: 0; width: root.width; height: root.height; }
+
+    if !AppState.logged-in && AppState.resuming: SplashView {
+        status: AppState.status;
+        retry => { AppState.retry-resume(); }
+        other-account => { AppState.logout(); }
+    }
+
+    if !AppState.logged-in && !AppState.resuming: LoginView {
+        server <=> AppState.server;
+        status: AppState.status;
+        busy: AppState.busy;
+        need-code: AppState.need-code;
+        code <=> AppState.login-code;
+        submit(s, u, p, r) => { AppState.login(s, u, p, r); }
+    }
+
+    // ===== Editar canal =====
+    ChannelEdit { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Ajustes del servidor (roles, miembros, baneos) =====
+    GuildSettings { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Pregunta con un campo de texto =====
+    PromptDialog { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Sugerencias al escribir @, # o : =====
+    Suggestions { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Selector de emojis =====
+    EmojiPicker { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Reenviar un mensaje =====
+    ForwardDialog { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Mesa de sonidos =====
+    Soundboard { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Crear grupo / añadir al grupo =====
+    GroupDialog { x: 0; y: 0; width: root.width; height: root.height; }
+
+
+    // ===== Lo nuevo de esta versión (una vez, después de actualizar) =====
+    NewsSheet { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Buscador rápido (Ctrl+K) =====
+    QuickSwitcher { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Menú de clic derecho (siempre encima de todo) =====
+    ContextMenu { x: 0; y: 0; width: root.width; height: root.height; }
+
+    // ===== Ayuda de los botones al pasar el ratón =====
+    TipLayer { x: 0; y: 0; width: root.width; height: root.height; }
+}

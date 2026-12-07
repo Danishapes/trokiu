@@ -1,0 +1,270 @@
+// Identidad visual de Trokiu: noche cálida (grafito) con acento naranja→coral.
+// Temas: 0 oscuro (el de siempre) · 1 claro · 2 negro (AMOLED) y, desde la
+// v0.9.5, temas completos con su propio fondo y acento.
+// v0.9.4: colores de acento a elegir.
+
+/// Un tema completo.
+export struct Scheme {
+    name: string,
+    light: bool,
+    bg-0: color,
+    bg-1: color,
+    bg-2: color,
+    bg-3: color,
+    hover: color,
+    active: color,
+    border: color,
+    text: color,
+    muted: color,
+    faint: color,
+    // degradado del fondo del chat (a → b)
+    art-a: color,
+    art-b: color,
+    // acento propio del tema (si no, el color elegido en Apariencia)
+    own-accent: bool,
+    acc-a: color,
+    acc-b: color,
+    acc-c: color,
+    // v0.9.6: lo que cambia además de los colores
+    // letra de los títulos y cuánto agrandarla (las pixeladas se ven chicas)
+    font: string,
+    fscale: float,
+    // esquinas: 1 normal, menos = más cuadradas, más = más redondas
+    round: float,
+    // dibujo de fondo del chat: 0 nada · 1 bloques · 2 neón · 3 pandemia · 4 tormenta
+    deco: int,
+    // "Estilo …" debajo del nombre en Apariencia
+    style: string,
+}
+
+/// Un color de acento: degradado (a → b) y su color principal.
+export struct Palette {
+    name: string,
+    a: color,
+    b: color,
+    c: color,
+}
+
+export global Theme {
+    in-out property <int> mode: 0;
+    /// Color de acento elegido (ver `palettes`).
+    in-out property <int> palette: 0;
+    /// Tamaño del texto del chat (Accesibilidad).
+    in-out property <length> chat-size: 15px;
+    /// Menos animaciones (Accesibilidad).
+    in-out property <bool> reduce-motion: false;
+    out property <[Palette]> palettes: [
+        { name: "Trokiu", a: #ff9a3d, b: #ff4d6d, c: #ff7a45 },
+        { name: "Océano", a: #36c2ff, b: #5865f2, c: #4a90ff },
+        { name: "Menta", a: #3ee6a8, b: #12a8c9, c: #22c79a },
+        { name: "Uva", a: #c16bff, b: #ff4fb8, c: #b45cff },
+        { name: "Fuego", a: #ffd23f, b: #ff5b2e, c: #ff8c1a },
+        { name: "Bosque", a: #a3e05a, b: #1f9e6e, c: #4cc46a },
+        { name: "Atardecer", a: #ff7eb3, b: #ffae5c, c: #ff7f8f },
+        { name: "Hielo", a: #8fd3ff, b: #b49bff, c: #8fb4ff },
+        { name: "Rubí", a: #ff4d4d, b: #a3174a, c: #e83a5a },
+        { name: "Oro", a: #ffe08a, b: #d99a1e, c: #f2b632 },
+    ];
+    // v0.9.5: temas completos (ver `schemes`). `mode` es el índice.
+    out property <[Scheme]> schemes: [
+        // 0 Oscuro (el de siempre)
+        { name: "Oscuro", light: false,
+          bg-0: #0e0f12, bg-1: #15161a, bg-2: #1b1c21, bg-3: #24262c, hover: #2a2c33, active: #33363e, border: #2b2d34,
+          text: #eceef2, muted: #a3a7b3, faint: #6e7280, art-a: #1b1c21, art-b: #1b1c21,
+          own-accent: false, acc-a: #000000, acc-b: #000000, acc-c: #000000,
+          font: "Segoe UI", fscale: 1.0, round: 1.0, deco: 0, style: "El de siempre" },
+        // 1 Claro
+        { name: "Claro", light: true,
+          bg-0: #e3e5e8, bg-1: #f2f3f5, bg-2: #ffffff, bg-3: #e9eaed, hover: #dfe1e5, active: #d3d6db, border: #d6d8dd,
+          text: #1d1e22, muted: #4d5059, faint: #7b7f8a, art-a: #ffffff, art-b: #ffffff,
+          own-accent: false, acc-a: #000000, acc-b: #000000, acc-c: #000000,
+          font: "Segoe UI", fscale: 1.0, round: 1.0, deco: 0, style: "Para el día" },
+        // 2 Negro (pantallas AMOLED)
+        { name: "Negro", light: false,
+          bg-0: #000000, bg-1: #050506, bg-2: #0a0a0c, bg-3: #15161a, hover: #1b1c21, active: #25272d, border: #1b1c21,
+          text: #eceef2, muted: #a3a7b3, faint: #6e7280, art-a: #0a0a0c, art-b: #0a0a0c,
+          own-accent: false, acc-a: #000000, acc-b: #000000, acc-c: #000000,
+          font: "Segoe UI", fscale: 1.0, round: 1.0, deco: 0, style: "Pantallas AMOLED" },
+        // 3 Neón tropical: noche de playa con sol de atardecer y neón rosa
+        { name: "Neón tropical", light: false,
+          bg-0: #0d0718, bg-1: #160c27, bg-2: #1c1033, bg-3: #2b1748, hover: #371d5a, active: #44246b, border: #3b2259,
+          text: #fff0fb, muted: #e2bfe6, faint: #a27fba, art-a: #24093f, art-b: #5a1149,
+          own-accent: true, acc-a: #ff2fa0, acc-b: #ff9a3c, acc-c: #ff4fae,
+          font: "Righteous", fscale: 1.05, round: 1.0, deco: 2, style: "Estilo GTA 6" },
+        // 4 Bloques: pasto, tierra y piedra, todo en cuadritos
+        { name: "Bloques", light: false,
+          bg-0: #1a1a1a, bg-1: #2b2b2b, bg-2: #33281d, bg-3: #4a3a2a, hover: #5a4633, active: #6b543c, border: #1f1710,
+          text: #ffffff, muted: #d8d0bf, faint: #a0957f, art-a: #3a2c1f, art-b: #2a3d1a,
+          own-accent: true, acc-a: #7fd44a, acc-b: #3f8f1f, acc-c: #5fb52f,
+          font: "VT323", fscale: 1.45, round: 0.15, deco: 1, style: "Estilo Minecraft" },
+        // 5 Pandemia: laboratorio a oscuras, rojo sangre y monitores viejos
+        { name: "Pandemia", light: false,
+          bg-0: #070505, bg-1: #0f0909, bg-2: #140c0c, bg-3: #221313, hover: #2e1919, active: #3b1f1f, border: #2a1414,
+          text: #efe6e0, muted: #b9a19c, faint: #7d625e, art-a: #200808, art-b: #0b100d,
+          own-accent: true, acc-a: #ff2533, acc-b: #5e050d, acc-c: #d4141f,
+          font: "Special Elite", fscale: 1.05, round: 0.45, deco: 3, style: "Estilo Resident Evil" },
+        // 6 Tormenta: cielo azul eléctrico, tormenta morada y destellos amarillos
+        { name: "Tormenta", light: false,
+          bg-0: #0b0f33, bg-1: #121845, bg-2: #161c52, bg-3: #232b70, hover: #2c3584, active: #364096, border: #2a3380,
+          text: #ffffff, muted: #c8d2ff, faint: #8590d6, art-a: #1a2a8a, art-b: #4a1a8a,
+          own-accent: true, acc-a: #2fd6ff, acc-b: #8a3dff, acc-c: #3fb2ff,
+          font: "Luckiest Guy", fscale: 1.05, round: 1.35, deco: 4, style: "Estilo Fortnite" },
+    ];
+    out property <Scheme> s: schemes[clamp(mode, 0, schemes.length - 1)];
+    out property <bool> light: s.light;
+    /// Letra de los títulos del tema (cuerpo del chat: siempre Segoe UI, para leer bien).
+    out property <string> display-font: s.font;
+    out property <float> display-scale: s.fscale;
+    out property <int> deco: s.deco;
+    /// Esquinas según el tema: Theme.r(9px) → 1 px en Bloques, 12 px en Tormenta.
+    public pure function r(x: length) -> length {
+        return x * s.round;
+    }
+    /// Tamaño de un título con la letra del tema.
+    public pure function title-size(x: length) -> length {
+        return x * s.fscale;
+    }
+    // Fondos, de más oscuro a más claro
+    out property <color> bg-0: s.bg-0;
+    out property <color> bg-1: s.bg-1;
+    out property <color> bg-2: s.bg-2;
+    out property <color> bg-3: s.bg-3;
+    out property <color> hover: s.hover;
+    out property <color> active: s.active;
+    out property <color> border: s.border;
+    /// Barra lateral: en los temas de juego, un degradado hacia su color.
+    out property <brush> side-bg: s.deco > 0
+        ? @linear-gradient(180deg, s.bg-1 0%, s.bg-1.mix(s.acc-b, 0.78) 100%)
+        : @linear-gradient(180deg, s.bg-1 0%, s.bg-1 100%);
+    /// Fondo del chat: en los temas con personalidad, un degradado.
+    out property <brush> chat-bg: @linear-gradient(160deg, s.art-a 0%, s.art-b 100%);
+    // Texto
+    out property <color> text: s.text;
+    out property <color> muted: s.muted;
+    out property <color> faint: s.faint;
+    // Acentos: los del tema si trae propios; si no, el color elegido
+    out property <color> accent: s.own-accent ? s.acc-c : palettes[palette].c;
+    out property <color> accent-2: s.own-accent ? s.acc-b : palettes[palette].b;
+    out property <brush> accent-grad: s.own-accent ? @linear-gradient(135deg, s.acc-a 0%, s.acc-b 100%) : @linear-gradient(135deg, palettes[palette].a 0%, palettes[palette].b 100%);
+    out property <color> ok: light ? #23a55a : #3ecf8e;
+    out property <color> idle: #f5b13d;
+    out property <color> dnd: #f0475b;
+    out property <color> link: light ? #0868c4 : #6cb6ff;
+    out property <color> mention-bg: accent.with-alpha(light ? 0.15 : 0.086);
+    out property <length> radius: 10px;
+}
+
+/// 0 en línea · 1 ausente · 2 no molestar · 3 desconectado
+export global Sts {
+    public pure function color(s: int) -> color {
+        return s == 0 ? Theme.ok : s == 1 ? Theme.idle : s == 2 ? Theme.dnd : Theme.faint;
+    }
+    public pure function label(s: int) -> string {
+        return s == 0 ? "En línea" : s == 1 ? "Ausente" : s == 2 ? "No molestar" : "Desconectado";
+    }
+}
+
+// Íconos: Lucide (licencia ISC), en SVG; se tiñen con `colorize`.
+export global Icons {
+    out property <image> hash: Theme.deco == 1 ? @image-url("icons/pixel/hash.png") : Theme.deco == 3 ? @image-url("icons/square/hash.svg") : Theme.deco == 4 ? @image-url("icons/fat/hash.svg") : Theme.deco == 2 ? @image-url("icons/thin/hash.svg") : @image-url("icons/hash.svg");
+    out property <image> volume: Theme.deco == 1 ? @image-url("icons/pixel/volume-2.png") : Theme.deco == 3 ? @image-url("icons/square/volume-2.svg") : Theme.deco == 4 ? @image-url("icons/fat/volume-2.svg") : Theme.deco == 2 ? @image-url("icons/thin/volume-2.svg") : @image-url("icons/volume-2.svg");
+    out property <image> mic: Theme.deco == 1 ? @image-url("icons/pixel/mic.png") : Theme.deco == 3 ? @image-url("icons/square/mic.svg") : Theme.deco == 4 ? @image-url("icons/fat/mic.svg") : Theme.deco == 2 ? @image-url("icons/thin/mic.svg") : @image-url("icons/mic.svg");
+    out property <image> mic-off: Theme.deco == 1 ? @image-url("icons/pixel/mic-off.png") : Theme.deco == 3 ? @image-url("icons/square/mic-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/mic-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/mic-off.svg") : @image-url("icons/mic-off.svg");
+    out property <image> headphones: Theme.deco == 1 ? @image-url("icons/pixel/headphones.png") : Theme.deco == 3 ? @image-url("icons/square/headphones.svg") : Theme.deco == 4 ? @image-url("icons/fat/headphones.svg") : Theme.deco == 2 ? @image-url("icons/thin/headphones.svg") : @image-url("icons/headphones.svg");
+    out property <image> headphones-off: Theme.deco == 1 ? @image-url("icons/pixel/headphone-off.png") : Theme.deco == 3 ? @image-url("icons/square/headphone-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/headphone-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/headphone-off.svg") : @image-url("icons/headphone-off.svg");
+    out property <image> phone: Theme.deco == 1 ? @image-url("icons/pixel/phone.png") : Theme.deco == 3 ? @image-url("icons/square/phone.svg") : Theme.deco == 4 ? @image-url("icons/fat/phone.svg") : Theme.deco == 2 ? @image-url("icons/thin/phone.svg") : @image-url("icons/phone.svg");
+    out property <image> phone-off: Theme.deco == 1 ? @image-url("icons/pixel/phone-off.png") : Theme.deco == 3 ? @image-url("icons/square/phone-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/phone-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/phone-off.svg") : @image-url("icons/phone-off.svg");
+    out property <image> video: Theme.deco == 1 ? @image-url("icons/pixel/video.png") : Theme.deco == 3 ? @image-url("icons/square/video.svg") : Theme.deco == 4 ? @image-url("icons/fat/video.svg") : Theme.deco == 2 ? @image-url("icons/thin/video.svg") : @image-url("icons/video.svg");
+    out property <image> video-off: Theme.deco == 1 ? @image-url("icons/pixel/video-off.png") : Theme.deco == 3 ? @image-url("icons/square/video-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/video-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/video-off.svg") : @image-url("icons/video-off.svg");
+    out property <image> screen: Theme.deco == 1 ? @image-url("icons/pixel/monitor-up.png") : Theme.deco == 3 ? @image-url("icons/square/monitor-up.svg") : Theme.deco == 4 ? @image-url("icons/fat/monitor-up.svg") : Theme.deco == 2 ? @image-url("icons/thin/monitor-up.svg") : @image-url("icons/monitor-up.svg");
+    out property <image> screen-off: Theme.deco == 1 ? @image-url("icons/pixel/monitor-off.png") : Theme.deco == 3 ? @image-url("icons/square/monitor-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/monitor-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/monitor-off.svg") : @image-url("icons/monitor-off.svg");
+    out property <image> settings: Theme.deco == 1 ? @image-url("icons/pixel/settings.png") : Theme.deco == 3 ? @image-url("icons/square/settings.svg") : Theme.deco == 4 ? @image-url("icons/fat/settings.svg") : Theme.deco == 2 ? @image-url("icons/thin/settings.svg") : @image-url("icons/settings.svg");
+    out property <image> users: Theme.deco == 1 ? @image-url("icons/pixel/users.png") : Theme.deco == 3 ? @image-url("icons/square/users.svg") : Theme.deco == 4 ? @image-url("icons/fat/users.svg") : Theme.deco == 2 ? @image-url("icons/thin/users.svg") : @image-url("icons/users.svg");
+    out property <image> user-plus: Theme.deco == 1 ? @image-url("icons/pixel/user-plus.png") : Theme.deco == 3 ? @image-url("icons/square/user-plus.svg") : Theme.deco == 4 ? @image-url("icons/fat/user-plus.svg") : Theme.deco == 2 ? @image-url("icons/thin/user-plus.svg") : @image-url("icons/user-plus.svg");
+    out property <image> user-x: Theme.deco == 1 ? @image-url("icons/pixel/user-x.png") : Theme.deco == 3 ? @image-url("icons/square/user-x.svg") : Theme.deco == 4 ? @image-url("icons/fat/user-x.svg") : Theme.deco == 2 ? @image-url("icons/thin/user-x.svg") : @image-url("icons/user-x.svg");
+    out property <image> plus: Theme.deco == 1 ? @image-url("icons/pixel/plus.png") : Theme.deco == 3 ? @image-url("icons/square/plus.svg") : Theme.deco == 4 ? @image-url("icons/fat/plus.svg") : Theme.deco == 2 ? @image-url("icons/thin/plus.svg") : @image-url("icons/plus.svg");
+    out property <image> message: Theme.deco == 1 ? @image-url("icons/pixel/message-circle.png") : Theme.deco == 3 ? @image-url("icons/square/message-circle.svg") : Theme.deco == 4 ? @image-url("icons/fat/message-circle.svg") : Theme.deco == 2 ? @image-url("icons/thin/message-circle.svg") : @image-url("icons/message-circle.svg");
+    out property <image> smile: Theme.deco == 1 ? @image-url("icons/pixel/smile-plus.png") : Theme.deco == 3 ? @image-url("icons/square/smile-plus.svg") : Theme.deco == 4 ? @image-url("icons/fat/smile-plus.svg") : Theme.deco == 2 ? @image-url("icons/thin/smile-plus.svg") : @image-url("icons/smile-plus.svg");
+    out property <image> paperclip: Theme.deco == 1 ? @image-url("icons/pixel/paperclip.png") : Theme.deco == 3 ? @image-url("icons/square/paperclip.svg") : Theme.deco == 4 ? @image-url("icons/fat/paperclip.svg") : Theme.deco == 2 ? @image-url("icons/thin/paperclip.svg") : @image-url("icons/paperclip.svg");
+    out property <image> send: Theme.deco == 1 ? @image-url("icons/pixel/send-horizontal.png") : Theme.deco == 3 ? @image-url("icons/square/send-horizontal.svg") : Theme.deco == 4 ? @image-url("icons/fat/send-horizontal.svg") : Theme.deco == 2 ? @image-url("icons/thin/send-horizontal.svg") : @image-url("icons/send-horizontal.svg");
+    out property <image> x: Theme.deco == 1 ? @image-url("icons/pixel/x.png") : Theme.deco == 3 ? @image-url("icons/square/x.svg") : Theme.deco == 4 ? @image-url("icons/fat/x.svg") : Theme.deco == 2 ? @image-url("icons/thin/x.svg") : @image-url("icons/x.svg");
+    out property <image> check: Theme.deco == 1 ? @image-url("icons/pixel/check.png") : Theme.deco == 3 ? @image-url("icons/square/check.svg") : Theme.deco == 4 ? @image-url("icons/fat/check.svg") : Theme.deco == 2 ? @image-url("icons/thin/check.svg") : @image-url("icons/check.svg");
+    out property <image> pencil: Theme.deco == 1 ? @image-url("icons/pixel/pencil.png") : Theme.deco == 3 ? @image-url("icons/square/pencil.svg") : Theme.deco == 4 ? @image-url("icons/fat/pencil.svg") : Theme.deco == 2 ? @image-url("icons/thin/pencil.svg") : @image-url("icons/pencil.svg");
+    out property <image> trash: Theme.deco == 1 ? @image-url("icons/pixel/trash-2.png") : Theme.deco == 3 ? @image-url("icons/square/trash-2.svg") : Theme.deco == 4 ? @image-url("icons/fat/trash-2.svg") : Theme.deco == 2 ? @image-url("icons/thin/trash-2.svg") : @image-url("icons/trash-2.svg");
+    out property <image> reply: Theme.deco == 1 ? @image-url("icons/pixel/reply.png") : Theme.deco == 3 ? @image-url("icons/square/reply.svg") : Theme.deco == 4 ? @image-url("icons/fat/reply.svg") : Theme.deco == 2 ? @image-url("icons/thin/reply.svg") : @image-url("icons/reply.svg");
+    out property <image> logout: Theme.deco == 1 ? @image-url("icons/pixel/log-out.png") : Theme.deco == 3 ? @image-url("icons/square/log-out.svg") : Theme.deco == 4 ? @image-url("icons/fat/log-out.svg") : Theme.deco == 2 ? @image-url("icons/thin/log-out.svg") : @image-url("icons/log-out.svg");
+    out property <image> file: Theme.deco == 1 ? @image-url("icons/pixel/file-text.png") : Theme.deco == 3 ? @image-url("icons/square/file-text.svg") : Theme.deco == 4 ? @image-url("icons/fat/file-text.svg") : Theme.deco == 2 ? @image-url("icons/thin/file-text.svg") : @image-url("icons/file-text.svg");
+    out property <image> download: Theme.deco == 1 ? @image-url("icons/pixel/download.png") : Theme.deco == 3 ? @image-url("icons/square/download.svg") : Theme.deco == 4 ? @image-url("icons/fat/download.svg") : Theme.deco == 2 ? @image-url("icons/thin/download.svg") : @image-url("icons/download.svg");
+    out property <image> chevron: Theme.deco == 1 ? @image-url("icons/pixel/chevron-down.png") : Theme.deco == 3 ? @image-url("icons/square/chevron-down.svg") : Theme.deco == 4 ? @image-url("icons/fat/chevron-down.svg") : Theme.deco == 2 ? @image-url("icons/thin/chevron-down.svg") : @image-url("icons/chevron-down.svg");
+    out property <image> chevron-right: Theme.deco == 1 ? @image-url("icons/pixel/chevron-right.png") : Theme.deco == 3 ? @image-url("icons/square/chevron-right.svg") : Theme.deco == 4 ? @image-url("icons/fat/chevron-right.svg") : Theme.deco == 2 ? @image-url("icons/thin/chevron-right.svg") : @image-url("icons/chevron-right.svg");
+    out property <image> lock: Theme.deco == 1 ? @image-url("icons/pixel/lock.png") : Theme.deco == 3 ? @image-url("icons/square/lock.svg") : Theme.deco == 4 ? @image-url("icons/fat/lock.svg") : Theme.deco == 2 ? @image-url("icons/thin/lock.svg") : @image-url("icons/lock.svg");
+    out property <image> shield: Theme.deco == 1 ? @image-url("icons/pixel/shield.png") : Theme.deco == 3 ? @image-url("icons/square/shield.svg") : Theme.deco == 4 ? @image-url("icons/fat/shield.svg") : Theme.deco == 2 ? @image-url("icons/thin/shield.svg") : @image-url("icons/shield.svg");
+    out property <image> arrow-up: Theme.deco == 1 ? @image-url("icons/pixel/arrow-up.png") : Theme.deco == 3 ? @image-url("icons/square/arrow-up.svg") : Theme.deco == 4 ? @image-url("icons/fat/arrow-up.svg") : Theme.deco == 2 ? @image-url("icons/thin/arrow-up.svg") : @image-url("icons/arrow-up.svg");
+    out property <image> arrow-down: Theme.deco == 1 ? @image-url("icons/pixel/arrow-down.png") : Theme.deco == 3 ? @image-url("icons/square/arrow-down.svg") : Theme.deco == 4 ? @image-url("icons/fat/arrow-down.svg") : Theme.deco == 2 ? @image-url("icons/thin/arrow-down.svg") : @image-url("icons/arrow-down.svg");
+    out property <image> music: Theme.deco == 1 ? @image-url("icons/pixel/music.png") : Theme.deco == 3 ? @image-url("icons/square/music.svg") : Theme.deco == 4 ? @image-url("icons/fat/music.svg") : Theme.deco == 2 ? @image-url("icons/thin/music.svg") : @image-url("icons/music.svg");
+    out property <image> keyboard: Theme.deco == 1 ? @image-url("icons/pixel/keyboard.png") : Theme.deco == 3 ? @image-url("icons/square/keyboard.svg") : Theme.deco == 4 ? @image-url("icons/fat/keyboard.svg") : Theme.deco == 2 ? @image-url("icons/thin/keyboard.svg") : @image-url("icons/keyboard.svg");
+    out property <image> crown: Theme.deco == 1 ? @image-url("icons/pixel/crown.png") : Theme.deco == 3 ? @image-url("icons/square/crown.svg") : Theme.deco == 4 ? @image-url("icons/fat/crown.svg") : Theme.deco == 2 ? @image-url("icons/thin/crown.svg") : @image-url("icons/crown.svg");
+    out property <image> copy: Theme.deco == 1 ? @image-url("icons/pixel/copy.png") : Theme.deco == 3 ? @image-url("icons/square/copy.svg") : Theme.deco == 4 ? @image-url("icons/fat/copy.svg") : Theme.deco == 2 ? @image-url("icons/thin/copy.svg") : @image-url("icons/copy.svg");
+    out property <image> waveform: Theme.deco == 1 ? @image-url("icons/pixel/audio-waveform.png") : Theme.deco == 3 ? @image-url("icons/square/audio-waveform.svg") : Theme.deco == 4 ? @image-url("icons/fat/audio-waveform.svg") : Theme.deco == 2 ? @image-url("icons/thin/audio-waveform.svg") : @image-url("icons/audio-waveform.svg");
+    out property <image> moon: Theme.deco == 1 ? @image-url("icons/pixel/moon.png") : Theme.deco == 3 ? @image-url("icons/square/moon.svg") : Theme.deco == 4 ? @image-url("icons/fat/moon.svg") : Theme.deco == 2 ? @image-url("icons/thin/moon.svg") : @image-url("icons/moon.svg");
+    out property <image> minus-circle: Theme.deco == 1 ? @image-url("icons/pixel/circle-minus.png") : Theme.deco == 3 ? @image-url("icons/square/circle-minus.svg") : Theme.deco == 4 ? @image-url("icons/fat/circle-minus.svg") : Theme.deco == 2 ? @image-url("icons/thin/circle-minus.svg") : @image-url("icons/circle-minus.svg");
+    out property <image> eye-off: Theme.deco == 1 ? @image-url("icons/pixel/eye-off.png") : Theme.deco == 3 ? @image-url("icons/square/eye-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/eye-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/eye-off.svg") : @image-url("icons/eye-off.svg");
+    out property <image> grid: Theme.deco == 1 ? @image-url("icons/pixel/layout-grid.png") : Theme.deco == 3 ? @image-url("icons/square/layout-grid.svg") : Theme.deco == 4 ? @image-url("icons/fat/layout-grid.svg") : Theme.deco == 2 ? @image-url("icons/thin/layout-grid.svg") : @image-url("icons/layout-grid.svg");
+    out property <image> refresh: Theme.deco == 1 ? @image-url("icons/pixel/refresh-cw.png") : Theme.deco == 3 ? @image-url("icons/square/refresh-cw.svg") : Theme.deco == 4 ? @image-url("icons/fat/refresh-cw.svg") : Theme.deco == 2 ? @image-url("icons/thin/refresh-cw.svg") : @image-url("icons/refresh-cw.svg");
+    out property <image> info: Theme.deco == 1 ? @image-url("icons/pixel/info.png") : Theme.deco == 3 ? @image-url("icons/square/info.svg") : Theme.deco == 4 ? @image-url("icons/fat/info.svg") : Theme.deco == 2 ? @image-url("icons/thin/info.svg") : @image-url("icons/info.svg");
+    out property <image> pin: Theme.deco == 1 ? @image-url("icons/pixel/pin.png") : Theme.deco == 3 ? @image-url("icons/square/pin.svg") : Theme.deco == 4 ? @image-url("icons/fat/pin.svg") : Theme.deco == 2 ? @image-url("icons/thin/pin.svg") : @image-url("icons/pin.svg");
+    out property <image> link: Theme.deco == 1 ? @image-url("icons/pixel/link.png") : Theme.deco == 3 ? @image-url("icons/square/link.svg") : Theme.deco == 4 ? @image-url("icons/fat/link.svg") : Theme.deco == 2 ? @image-url("icons/thin/link.svg") : @image-url("icons/link.svg");
+    out property <image> search: Theme.deco == 1 ? @image-url("icons/pixel/search.png") : Theme.deco == 3 ? @image-url("icons/square/search.svg") : Theme.deco == 4 ? @image-url("icons/fat/search.svg") : Theme.deco == 2 ? @image-url("icons/thin/search.svg") : @image-url("icons/search.svg");
+    out property <image> bell: Theme.deco == 1 ? @image-url("icons/pixel/bell.png") : Theme.deco == 3 ? @image-url("icons/square/bell.svg") : Theme.deco == 4 ? @image-url("icons/fat/bell.svg") : Theme.deco == 2 ? @image-url("icons/thin/bell.svg") : @image-url("icons/bell.svg");
+    out property <image> bell-off: Theme.deco == 1 ? @image-url("icons/pixel/bell-off.png") : Theme.deco == 3 ? @image-url("icons/square/bell-off.svg") : Theme.deco == 4 ? @image-url("icons/fat/bell-off.svg") : Theme.deco == 2 ? @image-url("icons/thin/bell-off.svg") : @image-url("icons/bell-off.svg");
+    out property <image> inbox: Theme.deco == 1 ? @image-url("icons/pixel/inbox.png") : Theme.deco == 3 ? @image-url("icons/square/inbox.svg") : Theme.deco == 4 ? @image-url("icons/fat/inbox.svg") : Theme.deco == 2 ? @image-url("icons/thin/inbox.svg") : @image-url("icons/inbox.svg");
+    out property <image> maximize: Theme.deco == 1 ? @image-url("icons/pixel/maximize.png") : Theme.deco == 3 ? @image-url("icons/square/maximize.svg") : Theme.deco == 4 ? @image-url("icons/fat/maximize.svg") : Theme.deco == 2 ? @image-url("icons/thin/maximize.svg") : @image-url("icons/maximize.svg");
+    out property <image> minimize: Theme.deco == 1 ? @image-url("icons/pixel/minimize.png") : Theme.deco == 3 ? @image-url("icons/square/minimize.svg") : Theme.deco == 4 ? @image-url("icons/fat/minimize.svg") : Theme.deco == 2 ? @image-url("icons/thin/minimize.svg") : @image-url("icons/minimize.svg");
+    out property <image> folder: Theme.deco == 1 ? @image-url("icons/pixel/folder-open.png") : Theme.deco == 3 ? @image-url("icons/square/folder-open.svg") : Theme.deco == 4 ? @image-url("icons/fat/folder-open.svg") : Theme.deco == 2 ? @image-url("icons/thin/folder-open.svg") : @image-url("icons/folder-open.svg");
+    out property <image> image-up: Theme.deco == 1 ? @image-url("icons/pixel/image-up.png") : Theme.deco == 3 ? @image-url("icons/square/image-up.svg") : Theme.deco == 4 ? @image-url("icons/fat/image-up.svg") : Theme.deco == 2 ? @image-url("icons/thin/image-up.svg") : @image-url("icons/image-up.svg");
+    out property <image> more: Theme.deco == 1 ? @image-url("icons/pixel/ellipsis.png") : Theme.deco == 3 ? @image-url("icons/square/ellipsis.svg") : Theme.deco == 4 ? @image-url("icons/fat/ellipsis.svg") : Theme.deco == 2 ? @image-url("icons/thin/ellipsis.svg") : @image-url("icons/ellipsis.svg");
+    out property <image> volume-x: Theme.deco == 1 ? @image-url("icons/pixel/volume-x.png") : Theme.deco == 3 ? @image-url("icons/square/volume-x.svg") : Theme.deco == 4 ? @image-url("icons/fat/volume-x.svg") : Theme.deco == 2 ? @image-url("icons/thin/volume-x.svg") : @image-url("icons/volume-x.svg");
+    out property <image> user: Theme.deco == 1 ? @image-url("icons/pixel/user.png") : Theme.deco == 3 ? @image-url("icons/square/user.svg") : Theme.deco == 4 ? @image-url("icons/fat/user.svg") : Theme.deco == 2 ? @image-url("icons/thin/user.svg") : @image-url("icons/user.svg");
+    out property <image> laptop: Theme.deco == 1 ? @image-url("icons/pixel/laptop.png") : Theme.deco == 3 ? @image-url("icons/square/laptop.svg") : Theme.deco == 4 ? @image-url("icons/fat/laptop.svg") : Theme.deco == 2 ? @image-url("icons/thin/laptop.svg") : @image-url("icons/laptop.svg");
+    out property <image> accessibility: Theme.deco == 1 ? @image-url("icons/pixel/accessibility.png") : Theme.deco == 3 ? @image-url("icons/square/accessibility.svg") : Theme.deco == 4 ? @image-url("icons/fat/accessibility.svg") : Theme.deco == 2 ? @image-url("icons/thin/accessibility.svg") : @image-url("icons/accessibility.svg");
+    out property <image> languages: Theme.deco == 1 ? @image-url("icons/pixel/languages.png") : Theme.deco == 3 ? @image-url("icons/square/languages.svg") : Theme.deco == 4 ? @image-url("icons/fat/languages.svg") : Theme.deco == 2 ? @image-url("icons/thin/languages.svg") : @image-url("icons/languages.svg");
+    out property <image> cpu: Theme.deco == 1 ? @image-url("icons/pixel/cpu.png") : Theme.deco == 3 ? @image-url("icons/square/cpu.svg") : Theme.deco == 4 ? @image-url("icons/fat/cpu.svg") : Theme.deco == 2 ? @image-url("icons/thin/cpu.svg") : @image-url("icons/cpu.svg");
+    out property <image> cast: Theme.deco == 1 ? @image-url("icons/pixel/cast.png") : Theme.deco == 3 ? @image-url("icons/square/cast.svg") : Theme.deco == 4 ? @image-url("icons/fat/cast.svg") : Theme.deco == 2 ? @image-url("icons/thin/cast.svg") : @image-url("icons/cast.svg");
+    out property <image> gamepad: Theme.deco == 1 ? @image-url("icons/pixel/gamepad-2.png") : Theme.deco == 3 ? @image-url("icons/square/gamepad-2.svg") : Theme.deco == 4 ? @image-url("icons/fat/gamepad-2.svg") : Theme.deco == 2 ? @image-url("icons/thin/gamepad-2.svg") : @image-url("icons/gamepad-2.svg");
+    out property <image> sparkles: Theme.deco == 1 ? @image-url("icons/pixel/sparkles.png") : Theme.deco == 3 ? @image-url("icons/square/sparkles.svg") : Theme.deco == 4 ? @image-url("icons/fat/sparkles.svg") : Theme.deco == 2 ? @image-url("icons/thin/sparkles.svg") : @image-url("icons/sparkles.svg");
+    // v0.9.5: plantillas, novedades
+    out property <image> book: Theme.deco == 1 ? @image-url("icons/pixel/book-open.png") : Theme.deco == 3 ? @image-url("icons/square/book-open.svg") : Theme.deco == 4 ? @image-url("icons/fat/book-open.svg") : Theme.deco == 2 ? @image-url("icons/thin/book-open.svg") : @image-url("icons/book-open.svg");
+    out property <image> flag: Theme.deco == 1 ? @image-url("icons/pixel/flag.png") : Theme.deco == 3 ? @image-url("icons/square/flag.svg") : Theme.deco == 4 ? @image-url("icons/fat/flag.svg") : Theme.deco == 2 ? @image-url("icons/thin/flag.svg") : @image-url("icons/flag.svg");
+    out property <image> brush: Theme.deco == 1 ? @image-url("icons/pixel/brush.png") : Theme.deco == 3 ? @image-url("icons/square/brush.svg") : Theme.deco == 4 ? @image-url("icons/fat/brush.svg") : Theme.deco == 2 ? @image-url("icons/thin/brush.svg") : @image-url("icons/brush.svg");
+    out property <image> house: Theme.deco == 1 ? @image-url("icons/pixel/house.png") : Theme.deco == 3 ? @image-url("icons/square/house.svg") : Theme.deco == 4 ? @image-url("icons/fat/house.svg") : Theme.deco == 2 ? @image-url("icons/thin/house.svg") : @image-url("icons/house.svg");
+    out property <image> heart: Theme.deco == 1 ? @image-url("icons/pixel/heart.png") : Theme.deco == 3 ? @image-url("icons/square/heart.svg") : Theme.deco == 4 ? @image-url("icons/fat/heart.svg") : Theme.deco == 2 ? @image-url("icons/thin/heart.svg") : @image-url("icons/heart.svg");
+    out property <image> gift: Theme.deco == 1 ? @image-url("icons/pixel/gift.png") : Theme.deco == 3 ? @image-url("icons/square/gift.svg") : Theme.deco == 4 ? @image-url("icons/fat/gift.svg") : Theme.deco == 2 ? @image-url("icons/thin/gift.svg") : @image-url("icons/gift.svg");
+    out property <image> back: Theme.deco == 1 ? @image-url("icons/pixel/arrow-left.png") : Theme.deco == 3 ? @image-url("icons/square/arrow-left.svg") : Theme.deco == 4 ? @image-url("icons/fat/arrow-left.svg") : Theme.deco == 2 ? @image-url("icons/thin/arrow-left.svg") : @image-url("icons/arrow-left.svg");
+    out property <image> palette: Theme.deco == 1 ? @image-url("icons/pixel/palette.png") : Theme.deco == 3 ? @image-url("icons/square/palette.svg") : Theme.deco == 4 ? @image-url("icons/fat/palette.svg") : Theme.deco == 2 ? @image-url("icons/thin/palette.svg") : @image-url("icons/palette.svg");
+    out property <image> zap: Theme.deco == 1 ? @image-url("icons/pixel/zap.png") : Theme.deco == 3 ? @image-url("icons/square/zap.svg") : Theme.deco == 4 ? @image-url("icons/fat/zap.svg") : Theme.deco == 2 ? @image-url("icons/thin/zap.svg") : @image-url("icons/zap.svg");
+    out property <image> clock: Theme.deco == 1 ? @image-url("icons/pixel/clock.png") : Theme.deco == 3 ? @image-url("icons/square/clock.svg") : Theme.deco == 4 ? @image-url("icons/fat/clock.svg") : Theme.deco == 2 ? @image-url("icons/thin/clock.svg") : @image-url("icons/clock.svg");
+    out property <image> eye: Theme.deco == 1 ? @image-url("icons/pixel/eye.png") : Theme.deco == 3 ? @image-url("icons/square/eye.svg") : Theme.deco == 4 ? @image-url("icons/fat/eye.svg") : Theme.deco == 2 ? @image-url("icons/thin/eye.svg") : @image-url("icons/eye.svg");
+    out property <image> logo: @image-url("../assets/icon-128.png");
+}
+
+// Reacciones: Twemoji (CC-BY 4.0).
+export global Emo {
+    out property <image> like: @image-url("emoji/like.png");
+    out property <image> love: @image-url("emoji/love.png");
+    out property <image> laugh: @image-url("emoji/laugh.png");
+    out property <image> wow: @image-url("emoji/wow.png");
+    out property <image> sad: @image-url("emoji/sad.png");
+    out property <image> fire: @image-url("emoji/fire.png");
+    out property <image> party: @image-url("emoji/party.png");
+    out property <image> eyes: @image-url("emoji/eyes.png");
+    public pure function get(code: string) -> image {
+        return code == "like" ? self.like
+            : code == "love" ? self.love
+            : code == "laugh" ? self.laugh
+            : code == "wow" ? self.wow
+            : code == "sad" ? self.sad
+            : code == "fire" ? self.fire
+            : code == "party" ? self.party
+            : self.eyes;
+    }
+}

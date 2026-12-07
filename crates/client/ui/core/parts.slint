@@ -1,0 +1,262 @@
+// Piezas pequeñas que usan varias vistas y ventanas.
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { Prefs } from "prefs.slint";
+
+
+export component RailItem inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> is-logo;
+    in property <bool> is-add;
+    in property <bool> active;
+    in property <bool> unread;
+    in property <int> badge;
+    /// 1 gente en voz (altavoz) · 2 alguien comparte pantalla
+    in property <int> activity;
+    in property <color> tint: Theme.bg-3;
+    in property <image> img;
+    in property <bool> has-img;
+    callback clicked;
+    callback menu(length, length);
+    width: 48px;
+    height: 48px;
+    Rectangle {
+        x: -12px;
+        width: 4px;
+        height: root.active ? 38px : ta.has-hover ? 18px : 8px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 2px;
+        background: #ffffff;
+        visible: root.active || root.unread || ta.has-hover;
+        animate height { duration: Theme.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+    }
+    Rectangle {
+        border-radius: root.active || ta.has-hover ? Theme.r(15px) : min(24px, Theme.r(24px));
+        animate border-radius { duration: Theme.reduce-motion ? 0ms : 140ms; }
+        background: root.is-logo ? (root.active || ta.has-hover ? Theme.accent-grad : Theme.bg-3)
+            : root.is-add ? (ta.has-hover ? Theme.ok : Theme.bg-3)
+            : root.active || ta.has-hover ? root.tint : Theme.bg-3;
+        clip: true;
+        if root.is-logo: Image {
+            source: Prefs.app-icon > 0 ? Prefs.app-icon-image : Icons.logo;
+            width: 30px;
+            height: 30px;
+        }
+        if root.is-add: Icon {
+            icon: Icons.plus;
+            size: 24px;
+            tint: ta.has-hover ? #ffffff : Theme.ok;
+        }
+        if root.has-img: Image {
+            width: 48px;
+            height: 48px;
+            source: root.img;
+            image-fit: cover;
+        }
+        if !root.is-logo && !root.is-add && !root.has-img: Text {
+            text: root.label;
+            color: root.active || ta.has-hover ? #16171c : Theme.text;
+            font-size: 17px;
+            font-weight: 800;
+        }
+    }
+    // Número rojo en la esquina de abajo a la derecha, con borde del color del fondo
+    if root.badge > 0: Badge {
+        width: max(24px, self.preferred-width + 6px);
+        height: 24px;
+        x: parent.width - self.width + 6px;
+        y: parent.height - self.height + 6px;
+        count: root.badge;
+        border-width: 3px;
+        border-color: Theme.bg-0;
+    }
+    // Altavoz o pantalla arriba a la derecha
+    if root.activity > 0: Rectangle {
+        width: 22px;
+        height: 22px;
+        x: parent.width - self.width + 6px;
+        y: -6px;
+        border-radius: 11px;
+        background: Theme.bg-3;
+        border-width: 3px;
+        border-color: Theme.bg-0;
+        Icon {
+            icon: root.activity == 2 ? Icons.screen : Icons.volume;
+            size: 11px;
+            tint: root.activity == 2 ? Theme.dnd : #ffffff;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+}
+
+export component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    in property <int> badge;
+    callback clicked;
+    height: 30px;
+    border-radius: 7px;
+    background: root.active ? Theme.active : ta.has-hover ? Theme.hover : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text : Theme.muted;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        if root.badge > 0: VerticalLayout {
+            alignment: center;
+            Badge {
+                count: root.badge;
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component MenuItem inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> danger;
+    in property <color> dot: transparent;
+    in property <bool> has-dot;
+    in property <string> hint;
+    callback clicked;
+    height: self.hint != "" ? 46px : 36px;
+    border-radius: 6px;
+    background: ta.has-hover ? (root.danger ? Theme.dnd : Theme.accent) : transparent;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        if root.has-dot: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: ta.has-hover ? #ffffff : root.dot;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.text;
+                color: ta.has-hover ? #ffffff : root.danger ? Theme.dnd : Theme.text;
+                font-weight: 600;
+                font-size: 13px;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                color: ta.has-hover ? #ffffffcc : Theme.faint;
+                font-size: 11px;
+            }
+        }
+        if !root.has-dot: Icon {
+            icon: root.icon;
+            size: 16px;
+            tint: ta.has-hover ? #ffffff : root.danger ? Theme.dnd : Theme.muted;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.bg-1;
+    border-radius: Theme.r(14px);
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: 30px;
+    drop-shadow-color: #00000080;
+}
+
+export component Scrim inherits Rectangle {
+    callback dismiss();
+    background: #000000b0;
+    TouchArea {
+        clicked => { root.dismiss(); }
+    }
+}
+
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 7px;
+    SectionTitle {
+        text: root.label;
+    }
+    @children
+}
+
+export component VideoTileView inherits Rectangle {
+    in property <Tile> t;
+    border-radius: 12px;
+    background: Theme.bg-0;
+    border-width: root.t.speaking ? 2px : 1px;
+    border-color: root.t.speaking ? Theme.ok : Theme.border;
+    clip: true;
+    if root.t.has-frame: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.t.frame;
+        image-fit: contain;
+    }
+    if !root.t.has-frame: Avatar {
+        size: min(96px, parent.height * 0.45);
+        src: root.t.avatar;
+        has-src: root.t.has-avatar;
+        initial: root.t.initial;
+        tint: root.t.color;
+        speaking: root.t.speaking;
+    }
+    Rectangle {
+        x: 10px;
+        y: parent.height - self.height - 10px;
+        height: 26px;
+        width: label.preferred-width + 20px;
+        border-radius: 6px;
+        background: #000000a0;
+        label := HorizontalLayout {
+            padding-left: 9px;
+            padding-right: 9px;
+            spacing: 6px;
+            if root.t.muted: Icon {
+                icon: Icons.mic-off;
+                size: 14px;
+                tint: Theme.dnd;
+            }
+            if root.t.screen: Icon {
+                icon: Icons.screen;
+                size: 14px;
+                tint: Theme.text;
+            }
+            Text {
+                text: root.t.name;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

@@ -1,0 +1,179 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component VoiceStage inherits Rectangle {
+    horizontal-stretch: 1;
+    background: #0c0d10;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        Rectangle {
+            vertical-stretch: 1;
+            for t[i] in AppState.tiles: VideoTileView {
+                property <bool> focused: AppState.focus-tile == i;
+                t: t;
+                visible: AppState.focus-tile < 0 || self.focused;
+                width: self.focused ? parent.width : (parent.width - (AppState.tile-cols - 1) * 12px) / AppState.tile-cols;
+                height: self.focused ? parent.height : (parent.height - (ceil(AppState.tiles.length / AppState.tile-cols) - 1) * 12px) / ceil(AppState.tiles.length / AppState.tile-cols);
+                x: self.focused ? 0 : mod(i, AppState.tile-cols) * (self.width + 12px);
+                y: self.focused ? 0 : floor(i / AppState.tile-cols) * (self.height + 12px);
+                // Los botones de la esquina se dibujan encima, pero el clic
+                // lo resuelve este TouchArea según dónde caiga.
+                property <bool> top-row: tile-ta.mouse-y >= 10px && tile-ta.mouse-y <= 46px;
+                property <bool> on-fs: self.top-row && tile-ta.mouse-x >= self.width - 46px && tile-ta.mouse-x <= self.width - 10px;
+                property <bool> has-vol: !t.mine && t.user-id != -1;
+                property <bool> on-vol: self.has-vol && self.top-row && tile-ta.mouse-x >= self.width - 88px && tile-ta.mouse-x <= self.width - 52px;
+                // Dejar de ver una pantalla (solo las de otros que estás viendo)
+                property <bool> can-stop: t.screen && !t.mine && !t.live;
+                property <bool> on-stop: self.can-stop && self.top-row && tile-ta.mouse-x >= self.width - 130px && tile-ta.mouse-x <= self.width - 94px;
+                tile-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up && t.user-id != -1) {
+                            AppState.open-ctx("user", t.user-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                    clicked => {
+                        if (t.live) {
+                            AppState.watch-stream(t.user-id, true);
+                        } else if (parent.on-stop) {
+                            AppState.watch-stream(t.user-id, false);
+                        } else if (parent.on-fs) {
+                            AppState.focus-tile = i;
+                            AppState.toggle-fullscreen();
+                        } else if (parent.on-vol) {
+                            AppState.open-volume(t.user-id);
+                        } else {
+                            AppState.focus-tile = AppState.focus-tile == i ? -1 : i;
+                        }
+                    }
+                    double-clicked => {
+                        if (!parent.on-fs && !parent.on-vol) {
+                            AppState.focus-tile = i;
+                            AppState.toggle-fullscreen();
+                        }
+                    }
+                }
+                Rectangle {
+                    opacity: tile-ta.has-hover ? 1 : 0;
+                    x: parent.width - self.width - 10px;
+                    y: 10px;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: parent.on-fs && tile-ta.has-hover ? #000000e0 : #00000090;
+                    Icon {
+                        icon: AppState.fullscreen ? Icons.minimize : Icons.maximize;
+                        size: 18px;
+                        tint: #ffffff;
+                    }
+                }
+                if self.has-vol: Rectangle {
+                    opacity: tile-ta.has-hover ? 1 : 0;
+                    x: parent.width - self.width - 52px;
+                    y: 10px;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: parent.on-vol && tile-ta.has-hover ? #000000e0 : #00000090;
+                    Icon {
+                        icon: Icons.volume;
+                        size: 18px;
+                        tint: #ffffff;
+                    }
+                }
+                if self.can-stop: Rectangle {
+                    opacity: tile-ta.has-hover ? 1 : 0;
+                    x: parent.width - self.width - 94px;
+                    y: 10px;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: parent.on-stop && tile-ta.has-hover ? #000000e0 : #00000090;
+                    Icon {
+                        icon: Icons.eye-off;
+                        size: 18px;
+                        tint: #ffffff;
+                    }
+                }
+                // Pantalla que todavía no ves: se muestra "en vivo" con un botón
+                if t.live: Rectangle {
+                    background: #000000b0;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 70px;
+                                height: 24px;
+                                border-radius: 5px;
+                                background: Theme.dnd;
+                                Text {
+                                    text: "EN VIVO";
+                                    color: #ffffff;
+                                    font-size: 12px;
+                                    font-weight: 800;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 170px;
+                                height: 38px;
+                                border-radius: 9px;
+                                background: tile-ta.has-hover ? Theme.accent : Theme.bg-3;
+                                Text {
+                                    text: "Ver transmisión";
+                                    color: #ffffff;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            height: 52px;
+            for b[i] in [
+                { icon: AppState.voice-muted ? Icons.mic-off : Icons.mic, warn: AppState.voice-muted, on: false },
+                { icon: AppState.camera-on ? Icons.video : Icons.video-off, warn: false, on: AppState.camera-on },
+                { icon: Icons.screen, warn: false, on: AppState.screen-on },
+                { icon: Icons.phone-off, warn: true, on: false },
+            ]: Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 26px;
+                background: i == 3 ? Theme.dnd : b.warn ? Theme.dnd.with-alpha(0.2) : b.on ? Theme.accent-grad : (sb-ta.has-hover ? Theme.active : Theme.bg-3);
+                Icon {
+                    icon: b.icon;
+                    size: 22px;
+                    tint: i == 3 || b.on ? #ffffff : b.warn ? Theme.dnd : Theme.text;
+                }
+                sb-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (i == 0) {
+                            AppState.toggle-mute();
+                        } else if (i == 1) {
+                            AppState.toggle-camera();
+                        } else if (i == 2) {
+                            AppState.toggle-screen();
+                        } else {
+                            AppState.voice-leave();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

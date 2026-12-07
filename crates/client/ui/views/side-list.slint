@@ -1,0 +1,199 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component SideList inherits Flickable {
+    vertical-stretch: 1;
+    content-height: side.preferred-height;
+    side := VerticalLayout {
+        width: parent.width;
+        padding: 8px;
+        spacing: 2px;
+        alignment: start;
+
+        // --- Inicio ---
+        if AppState.view == 0: NavRow {
+            icon: Icons.users;
+            text: "Amigos";
+            active: AppState.current-dm < 0;
+            badge: AppState.pending-count;
+            clicked => { AppState.select-dm(-1); }
+        }
+        if AppState.view == 0: HorizontalLayout {
+            padding-left: 10px;
+            padding-top: 16px;
+            padding-bottom: 6px;
+            SectionTitle {
+                text: "MENSAJES DIRECTOS";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                width: 22px;
+                height: 22px;
+                icon: Icons.plus;
+                tip: "Crear grupo";
+                icon-size: 16px;
+                clicked => { AppState.open-group-create(); }
+            }
+        }
+        if AppState.view == 0 && AppState.dms.length == 0: HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            Text {
+                text: "Aún no tienes conversaciones. Escríbele a un amigo desde la lista de Amigos.";
+                color: Theme.faint;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        if AppState.view == 0: VerticalLayout {
+            spacing: 2px;
+            for d in AppState.dms: PersonRow {
+                menu(x, y) => { AppState.open-ctx("user", d.id, x, y); }
+                p: d;
+                active: d.channel == AppState.current-dm;
+                avatar-size: 32px;
+                clicked => { AppState.select-dm(d.channel); }
+            }
+        }
+
+        // --- Servidor: categorías, canales y gente en voz ---
+        if AppState.view == 1: VerticalLayout {
+            spacing: 2px;
+            for it in AppState.side-items: VerticalLayout {
+                // Categoría (clic: contraer; botón +: canal nuevo)
+                if it.kind == 0: cat-ta := TouchArea {
+                    height: 36px;
+                    mouse-cursor: pointer;
+                    clicked => { AppState.category-toggle(it.id); }
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                            AppState.open-ctx("category", it.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-top: 14px;
+                        padding-left: 2px;
+                        padding-right: 4px;
+                        spacing: 2px;
+                        Icon {
+                            icon: it.collapsed ? Icons.chevron-right : Icons.chevron;
+                            size: 12px;
+                            tint: cat-ta.has-hover ? Theme.text : Theme.faint;
+                        }
+                        Text {
+                            text: it.name;
+                            color: cat-ta.has-hover ? Theme.text : Theme.faint;
+                            font-size: 11px;
+                            font-weight: 800;
+                            letter-spacing: 0.5px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        if AppState.can-channels: IconButton {
+                            width: 20px;
+                            height: 20px;
+                            icon: Icons.plus;
+                            tip: "Crear canal";
+                            icon-size: 15px;
+                            clicked => { AppState.category-add(it.id); }
+                        }
+                    }
+                }
+                if it.kind == 1: NavRow {
+                    icon: it.locked ? Icons.lock : Icons.hash;
+                    text: it.name;
+                    active: it.active && !AppState.voice-view;
+                    unread: it.unread && !it.muted;
+                    badge: it.muted ? 0 : it.mentions;
+                    opacity: it.muted ? 0.55 : 1;
+                    show-action: true;
+                    action-icon: Icons.more;
+                    clicked => { AppState.select-channel(it.id); }
+                    action => { AppState.open-ctx("channel", it.id, self.absolute-position.x + self.width, self.absolute-position.y); }
+                    menu(x, y) => { AppState.open-ctx("channel", it.id, x, y); }
+                }
+                if it.kind == 2: NavRow {
+                    icon: it.locked ? Icons.lock : Icons.volume;
+                    text: it.name;
+                    active: it.active;
+                    info: it.active ? AppState.voice-elapsed : it.info;
+                    show-action: AppState.can-channels;
+                    action-icon: Icons.more;
+                    clicked => { AppState.join-voice(it.id); }
+                    action => { AppState.open-ctx("channel", it.id, self.absolute-position.x + self.width, self.absolute-position.y); }
+                    menu(x, y) => { AppState.open-ctx("channel", it.id, x, y); }
+                }
+                if it.kind == 3: vu-ta := TouchArea {
+                    height: 30px;
+                    mouse-cursor: pointer;
+                    clicked => { AppState.open-volume(it.user.id); }
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                            AppState.open-ctx("user", it.user.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 6px;
+                        background: vu-ta.has-hover ? Theme.hover : transparent;
+                    }
+                    HorizontalLayout {
+                        padding-left: 34px;
+                        padding-right: 8px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Avatar {
+                                size: 22px;
+                                src: it.user.avatar;
+                                has-src: it.user.has-avatar;
+                                initial: it.user.initial;
+                                tint: it.user.color;
+                                speaking: it.user.speaking;
+                            }
+                        }
+                        Text {
+                            text: it.user.name;
+                            color: it.user.speaking || vu-ta.has-hover ? Theme.text : Theme.muted;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        if it.user.screen: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 34px;
+                                height: 16px;
+                                border-radius: 4px;
+                                background: Theme.dnd;
+                                Text {
+                                    text: "VIVO";
+                                    color: #ffffff;
+                                    font-size: 9px;
+                                    font-weight: 800;
+                                }
+                            }
+                        }
+                        if it.user.camera: Icon {
+                            icon: Icons.video;
+                            size: 14px;
+                            tint: Theme.muted;
+                        }
+                        if it.user.muted || it.user.deafened || it.user.server-mute || it.user.server-deaf: Icon {
+                            icon: it.user.deafened || it.user.server-deaf ? Icons.headphones-off : Icons.mic-off;
+                            size: 14px;
+                            // rojo fuerte = lo hizo un moderador
+                            tint: it.user.server-mute || it.user.server-deaf ? #ff3b4f : Theme.faint;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

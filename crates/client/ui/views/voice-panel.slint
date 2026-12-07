@@ -1,0 +1,88 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component VoicePanel inherits Rectangle {
+    height: 104px;
+    background: Theme.bg-1;
+    Rectangle {
+        height: 1px;
+        y: 0;
+        background: Theme.bg-0;
+    }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: "Voz conectada";
+                    color: Theme.ok;
+                    font-weight: 800;
+                    font-size: 13px;
+                }
+                Text {
+                    text: AppState.voice-channel-name + " · " + AppState.voice-status;
+                    color: Theme.faint;
+                    font-size: 11px;
+                    overflow: elide;
+                }
+            }
+            IconButton {
+                icon: Icons.grid;
+                tip: "Cambiar vista";
+                tip-above: true;
+                icon-size: 18px;
+                active: AppState.voice-view;
+                clicked => { AppState.voice-view = !AppState.voice-view; }
+            }
+            IconButton {
+                icon: Icons.phone-off;
+                tip: "Desconectarse";
+                tip-above: true;
+                icon-size: 18px;
+                warn: true;
+                clicked => { AppState.voice-leave(); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            for b[i] in [
+                { icon: AppState.camera-on ? Icons.video : Icons.video-off, on: AppState.camera-on },
+                { icon: AppState.screen-on ? Icons.screen : Icons.screen, on: AppState.screen-on },
+                { icon: Icons.waveform, on: AppState.noise-on },
+                { icon: Icons.music, on: AppState.soundboard-open },
+            ]: Rectangle {
+                height: 34px;
+                horizontal-stretch: 1;
+                border-radius: 8px;
+                background: b.on ? (i == 2 ? Theme.ok.with-alpha(0.16) : Theme.accent-grad) : (vb-ta.has-hover ? Theme.active : Theme.bg-3);
+                Icon {
+                    icon: b.icon;
+                    size: 18px;
+                    tint: b.on ? (i == 2 ? Theme.ok : #ffffff) : Theme.text;
+                }
+                vb-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (i == 0) {
+                            AppState.toggle-camera();
+                        } else if (i == 1) {
+                            AppState.toggle-screen();
+                        } else if (i == 2) {
+                            AppState.toggle-noise();
+                        } else {
+                            AppState.soundboard-open = !AppState.soundboard-open;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

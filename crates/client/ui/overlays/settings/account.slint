@@ -1,0 +1,171 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component SettingsAccount inherits VerticalLayout {
+    alignment: start;
+    spacing: 14px;
+        SectionTitle {
+            text: "NOMBRE DE USUARIO";
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Input {
+                text <=> AppState.acc-user;
+                placeholder: "Nuevo nombre";
+            }
+            Input {
+                text <=> AppState.acc-pass;
+                password: true;
+                placeholder: "Tu contraseña";
+            }
+            Btn {
+                width: 130px;
+                text: "Cambiar";
+                kind: 1;
+                clicked => { AppState.change-username(); }
+            }
+        }
+        SectionTitle {
+            text: "CONTRASEÑA";
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Input {
+                text <=> AppState.acc-old;
+                password: true;
+                placeholder: "Contraseña actual";
+            }
+            Input {
+                text <=> AppState.acc-new;
+                password: true;
+                placeholder: "Nueva";
+            }
+            Input {
+                text <=> AppState.acc-new2;
+                password: true;
+                placeholder: "Repite la nueva";
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Btn {
+                text: "Cambiar contraseña";
+                kind: 1;
+                clicked => { AppState.change-password(); }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Text {
+                    text: "Verificación en 2 pasos" + (AppState.totp-on ? " · ACTIVA" : "");
+                    color: AppState.totp-on ? Theme.ok : Theme.text;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Además de la contraseña, pide un código de una app como Google Authenticator, Authy o Microsoft Authenticator.";
+                    color: Theme.faint;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+            if !AppState.totp-on && !AppState.totp-setup: VerticalLayout {
+                alignment: center;
+                Btn {
+                    text: "Activar";
+                    clicked => { AppState.totp-start(); }
+                }
+            }
+        }
+        if AppState.totp-setup: HorizontalLayout {
+            spacing: 16px;
+            Rectangle {
+                width: 170px;
+                height: 170px;
+                background: #ffffff;
+                border-radius: 8px;
+                Image {
+                    width: 160px;
+                    height: 160px;
+                    source: AppState.totp-qr;
+                    image-rendering: pixelated;
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: "1. Escanea el código con tu app (o escribe esta clave):";
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                TextInput {
+                    text: AppState.totp-secret;
+                    read-only: true;
+                    color: Theme.accent;
+                    font-family: "Consolas";
+                    font-size: 13px;
+                }
+                Text {
+                    text: "2. Escribe el código de 6 números que te muestra:";
+                    color: Theme.text;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Input {
+                        text <=> AppState.totp-code;
+                        placeholder: "123456";
+                    }
+                    Btn {
+                        text: "Confirmar";
+                        clicked => { AppState.totp-confirm(); }
+                    }
+                }
+            }
+        }
+        if AppState.totp-on: HorizontalLayout {
+            spacing: 8px;
+            Input {
+                text <=> AppState.totp-code;
+                placeholder: "Código actual para desactivarla";
+            }
+            Btn {
+                text: "Desactivar";
+                kind: 2;
+                clicked => { AppState.totp-off(); }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        SectionTitle {
+            text: "BLOQUEADOS — " + AppState.blocked-list.length;
+        }
+        if AppState.blocked-list.length == 0: Text {
+            text: "No bloqueaste a nadie. Se bloquea con clic derecho sobre una persona.";
+            color: Theme.faint;
+            font-size: 12px;
+        }
+        for p in AppState.blocked-list: PersonRow {
+            p: p;
+            avatar-size: 30px;
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    text: "Desbloquear";
+                    kind: 1;
+                    clicked => { AppState.unblock(p.id); }
+                }
+            }
+        }
+    }

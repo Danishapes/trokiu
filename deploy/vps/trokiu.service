@@ -1,0 +1,22 @@
+[Unit]
+Description=Trokiu - servidor de chat
+After=network-online.target
+
+[Service]
+User=trokiu
+Group=trokiu
+WorkingDirectory=/var/lib/trokiu
+ExecStart=/opt/trokiu/trokiu-server
+Environment=TROKIU_ADDR=127.0.0.1:8720
+Environment=TROKIU_DB=sqlite://trokiu.db
+Restart=on-failure
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/trokiu
+
+[Install]
+WantedBy=multi-user.target

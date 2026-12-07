@@ -1,0 +1,68 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component GuildEmojiList inherits Flickable {
+    vertical-stretch: 1;
+    content-height: el.preferred-height;
+    el := VerticalLayout {
+        width: parent.width;
+        alignment: start;
+        spacing: 2px;
+        for e in AppState.gs-emojis: er-ta := TouchArea {
+            height: 44px;
+            Rectangle {
+                border-radius: 6px;
+                background: er-ta.has-hover ? Theme.hover : transparent;
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 8px;
+                spacing: 12px;
+                Image {
+                    source: e.image;
+                    width: 30px;
+                    height: 30px;
+                    y: (parent.height - self.height) / 2;
+                }
+                Text {
+                    text: ":" + e.name + ":";
+                    color: Theme.text;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    width: 30px;
+                    height: 30px;
+                    y: (parent.height - self.height) / 2;
+                    icon: Icons.trash;
+                    icon-size: 16px;
+                    danger: true;
+                    clicked => { AppState.gs-emoji-delete(e.id); }
+                }
+            }
+        }
+    }
+}
+
+export component GuildEmojiBar inherits HorizontalLayout {
+    spacing: 12px;
+    Text {
+        text: "Súbelos como imagen (PNG o GIF, mejor cuadrada) y úsalos escribiendo :nombre: o en reacciones.";
+        color: Theme.faint;
+        font-size: 12px;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+    }
+    Btn {
+        text: "Subir emoji";
+        icon: Icons.plus;
+        has-icon: true;
+        clicked => { AppState.gs-emoji-upload(); }
+    }
+}

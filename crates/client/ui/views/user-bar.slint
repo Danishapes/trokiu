@@ -1,0 +1,112 @@
+import { ThemeStatus } from "../themes/vitals.slint";
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component UserBar inherits Rectangle {
+    height: 58px;
+    background: Theme.bg-0;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 6px;
+        spacing: 2px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 8px;
+            background: me-ta.has-hover || AppState.status-menu ? Theme.hover : transparent;
+            me-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { AppState.status-menu = !AppState.status-menu; }
+            }
+            HorizontalLayout {
+                padding-left: 6px;
+                spacing: 9px;
+                VerticalLayout {
+                    alignment: center;
+                    Avatar {
+                        size: 34px;
+                        src: AppState.me-avatar;
+                        has-src: AppState.me-has-avatar;
+                        initial: AppState.me-initial;
+                        tint: AppState.me-color;
+                        status: AppState.online ? AppState.me-status : 3;
+                        ring: me-ta.has-hover || AppState.status-menu ? Theme.hover : Theme.bg-0;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: AppState.me-name;
+                        color: Theme.text;
+                        font-weight: 800;
+                        font-size: 13px;
+                        overflow: elide;
+                    }
+                    // En los temas de juego, el estado a su manera (monitor, corazones…)
+                    if Theme.deco > 0 && AppState.online && AppState.me-status-text == "": ThemeStatus {
+                        status: AppState.me-status;
+                    }
+                    if Theme.deco == 0 || !AppState.online || AppState.me-status-text != "": Text {
+                        text: !AppState.online ? "Reconectando…" : AppState.me-status-text != "" ? AppState.me-status-text : Sts.label(AppState.me-status);
+                        color: !AppState.online ? Theme.dnd : Theme.faint;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                width: 32px;
+                icon: AppState.voice-muted ? Icons.mic-off : Icons.mic;
+                tip: AppState.voice-muted ? "Activar micrófono" : "Silenciar micrófono";
+                tip-above: true;
+                icon-size: 18px;
+                warn: AppState.voice-muted;
+                active: AppState.mic-testing;
+                active-bg: Theme.ok.with-alpha(0.2);
+                active-tint: Theme.ok;
+                clicked => {
+                    if (AppState.in-voice) {
+                        AppState.toggle-mute();
+                    } else {
+                        AppState.mic-test();
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                width: 32px;
+                icon: AppState.voice-deafened ? Icons.headphones-off : Icons.headphones;
+                tip: AppState.voice-deafened ? "Volver a oír" : "Ensordecer";
+                tip-above: true;
+                icon-size: 18px;
+                warn: AppState.voice-deafened;
+                clicked => { AppState.toggle-deafen(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                width: 32px;
+                icon: Icons.settings;
+                tip: "Ajustes";
+                tip-above: true;
+                icon-size: 18px;
+                clicked => {
+                    AppState.profile-draft = AppState.me-status-text;
+                    AppState.settings-tab = 0;
+                    AppState.settings-open = true;
+                    AppState.settings-opened();
+                }
+            }
+        }
+    }
+}

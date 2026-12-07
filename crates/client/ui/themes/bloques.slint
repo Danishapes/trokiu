@@ -1,0 +1,127 @@
+// Tema Bloques (estilo mundo de cubos), v0.9.7: suelo de pasto y tierra, nubes
+// de cuadritos que pasan, cubos flotando, orbes de experiencia y un slime que
+// salta por el pasto. Todo hecho con cuadritos (sin imágenes de ningún juego).
+import { Theme } from "../theme.slint";
+import { Fx } from "../core/fx.slint";
+
+/// Un slime de cuadritos (8×8) que rebota.
+component Slime inherits Rectangle {
+    property <length> p: 5px;
+    width: 8 * root.p;
+    height: 8 * root.p;
+    // cuerpo
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: #6fcf4a;
+        opacity: 0.9;
+    }
+    // panza más clara
+    Rectangle {
+        x: root.p;
+        y: root.p;
+        width: 6 * root.p;
+        height: 6 * root.p;
+        background: #8fe066;
+    }
+    // ojos y boca
+    Rectangle {
+        x: 2 * root.p;
+        y: 3 * root.p;
+        width: root.p;
+        height: root.p;
+        background: #1d3d12;
+    }
+    Rectangle {
+        x: 5 * root.p;
+        y: 3 * root.p;
+        width: root.p;
+        height: root.p;
+        background: #1d3d12;
+    }
+    Rectangle {
+        x: 4 * root.p;
+        y: 5 * root.p;
+        width: root.p;
+        height: root.p;
+        background: #2c5a1c;
+    }
+}
+
+/// Nube de cuadritos.
+component Cloud inherits Rectangle {
+    in property <length> px: 14px;
+    width: 8 * root.px;
+    height: 3 * root.px;
+    Rectangle {
+        x: 2 * root.px;
+        y: 0;
+        width: 4 * root.px;
+        height: root.px;
+        background: #ffffff;
+    }
+    Rectangle {
+        x: 0;
+        y: root.px;
+        width: 8 * root.px;
+        height: 2 * root.px;
+        background: #ffffff;
+    }
+}
+
+export component BlocksDeco inherits Rectangle {
+    property <length> px: 14px;
+    // Nubes que pasan despacio
+    for c in 3: Cloud {
+        px: root.px;
+        x: (Fx.cycle(70 + c * 25, c * 0.37) * (root.width + 8 * root.px)) - 8 * root.px;
+        y: 50px + c * 70px;
+        opacity: 0.09;
+    }
+    // Suelo: una fila de pasto y dos de tierra con piedritas
+    for i in 160: Rectangle {
+        x: i * root.px;
+        y: root.height - 3 * root.px;
+        width: root.px;
+        height: root.px;
+        background: mod(i * 7, 5) == 0 ? #8fdd55 : mod(i * 3, 4) == 0 ? #4f9a2a : #63b833;
+        opacity: 0.6;
+    }
+    for i in 320: Rectangle {
+        x: mod(i, 160) * root.px;
+        y: root.height - (2 - floor(i / 160)) * root.px;
+        width: root.px;
+        height: root.px;
+        background: mod(i * 13, 11) == 0 ? #8a8a8a : mod(i * 5, 7) == 0 ? #5a3d22 : mod(i * 11, 3) == 0 ? #7a5634 : #6b4a2c;
+        opacity: 0.55;
+    }
+    // Cubos flotando (suben y bajan)
+    for i in 18: Rectangle {
+        x: root.width * mod(i * 37, 100) / 100;
+        y: (root.height - 80px) * mod(i * 53 + 17, 100) / 100 + Fx.wave(5 + mod(i, 4), i * 0.17) * 8px;
+        width: mod(i, 3) == 0 ? 10px : 6px;
+        height: self.width;
+        background: mod(i, 4) == 0 ? #7fd44a : mod(i, 4) == 1 ? #c9a46b : mod(i, 4) == 2 ? #8a8a8a : #5fd0e0;
+        opacity: 0.28;
+    }
+    // Orbes de experiencia: suben desde el pasto y se apagan
+    for i in 6: Rectangle {
+        property <float> c: Fx.cycle(6 + i, i * 0.21);
+        x: root.width * mod(i * 23 + 9, 100) / 100 + Fx.wave(2, i * 0.3) * 6px;
+        y: root.height - 3 * root.px - self.c * 160px;
+        width: 7px;
+        height: 7px;
+        background: #b8f25a;
+        drop-shadow-color: #c8ff4a;
+        drop-shadow-blur: 8px;
+        opacity: (1 - self.c) * 0.7;
+    }
+    // Un slime que cruza saltando por el pasto cada 60 s (tarda 20 s)
+    property <float> walk: Fx.cycle(60, 0.3) * 3;
+    if root.walk < 1: Slime {
+        x: -50px + root.walk * (root.width + 100px);
+        y: root.height - 3 * root.px - self.height - abs(Fx.wave(1.2, 0)) * 26px;
+    }
+}

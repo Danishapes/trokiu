@@ -1,0 +1,63 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Sugerencias al escribir @, # o :
+export component Suggestions inherits Rectangle {
+    if AppState.suggest-items.length > 0 && AppState.chat-kind > 0 && !AppState.emoji-open: Card {
+        x: 340px;
+        y: root.height - self.height - 96px;
+        width: 380px;
+        height: sg.preferred-height;
+        sg := VerticalLayout {
+            padding: 6px;
+            spacing: 1px;
+            Text {
+                text: "TOCA PARA COMPLETAR";
+                color: Theme.faint;
+                font-size: 10px;
+                font-weight: 800;
+                height: 20px;
+                vertical-alignment: center;
+            }
+            for s[i] in AppState.suggest-items: sg-ta := TouchArea {
+                height: 34px;
+                mouse-cursor: pointer;
+                clicked => { AppState.suggest-pick(i); }
+                Rectangle {
+                    border-radius: 6px;
+                    background: sg-ta.has-hover || i == 0 ? Theme.hover : transparent;
+                }
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 10px;
+                    if s.has-image: Image {
+                        source: s.image;
+                        width: 22px;
+                        height: 22px;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Text {
+                        text: s.label;
+                        color: s.tint;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: s.detail;
+                        color: Theme.faint;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,111 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Crear grupo / añadir al grupo
+export component GroupDialog inherits Rectangle {
+    if AppState.group-open: Scrim {
+        dismiss => { AppState.group-open = false; }
+    }
+    if AppState.group-open: Card {
+        width: 420px;
+        height: min(560px, root.height - 60px);
+        TouchArea { }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            Text {
+                text: AppState.group-add-mode ? "Añadir al grupo" : "Crear grupo";
+                color: Theme.text;
+                font-size: 19px;
+                font-weight: 800;
+            }
+            Text {
+                text: AppState.group-add-mode ? "Elige a quién meter (solo tus amigos)." : "Elige de 2 a 9 amigos. Podrán escribir y hacer llamadas en grupo.";
+                color: Theme.muted;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            if !AppState.group-add-mode: Input {
+                text <=> AppState.group-name;
+                placeholder: "Nombre del grupo (opcional)";
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: gp.preferred-height;
+                gp := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 2px;
+                    for p in AppState.group-picks: gp-ta := TouchArea {
+                        height: 44px;
+                        mouse-cursor: pointer;
+                        clicked => { AppState.group-toggle(p.id); }
+                        Rectangle {
+                            border-radius: 6px;
+                            background: gp-ta.has-hover ? Theme.hover : transparent;
+                        }
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Avatar {
+                                    size: 30px;
+                                    src: p.avatar;
+                                    has-src: p.has-avatar;
+                                    initial: p.initial;
+                                    tint: p.color;
+                                }
+                            }
+                            Text {
+                                text: p.name;
+                                color: Theme.text;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    border-radius: 5px;
+                                    border-width: 2px;
+                                    border-color: p.on ? Theme.accent : Theme.faint;
+                                    background: p.on ? Theme.accent : transparent;
+                                    if p.on: Icon {
+                                        icon: Icons.check;
+                                        size: 14px;
+                                        tint: #ffffff;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if AppState.group-picks.length == 0: Text {
+                        text: "No tienes amigos para añadir todavía.";
+                        color: Theme.faint;
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Btn {
+                    text: "Cancelar";
+                    kind: 1;
+                    clicked => { AppState.group-open = false; }
+                }
+                Btn {
+                    text: AppState.group-add-mode ? "Añadir" : "Crear grupo";
+                    clicked => { AppState.group-confirm(); }
+                }
+            }
+        }
+    }
+}

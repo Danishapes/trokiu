@@ -1,0 +1,207 @@
+// Apariencia: tema, color de acento e ícono de la app.
+import { Theme, Icons, Scheme } from "../../theme.slint";
+import { Icon, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSep, SetHead } from "common.slint";
+
+/// Vista previa de un tema: fondo con su degradado, una barra lateral y dos mensajes.
+component ThemeCard inherits TouchArea {
+    in property <Scheme> th;
+    in property <bool> selected;
+    width: 228px;
+    height: 128px;
+    mouse-cursor: pointer;
+    Rectangle {
+        border-radius: min(14px, 12px * root.th.round);
+        clip: true;
+        background: @linear-gradient(160deg, root.th.art-a 0%, root.th.art-b 100%);
+        border-width: root.selected ? 3px : 1px;
+        border-color: root.selected ? Theme.accent : root.has-hover ? Theme.faint : Theme.border;
+        // barra lateral
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 46px;
+            height: parent.height;
+            background: root.th.bg-1;
+            for k in 3: Rectangle {
+                x: 9px;
+                y: 10px + k * 30px;
+                width: 28px;
+                height: 22px;
+                border-radius: 7px;
+                background: k == 0 ? (root.th.own-accent ? @linear-gradient(135deg, root.th.acc-a 0%, root.th.acc-b 100%) : Theme.accent-grad) : root.th.bg-3;
+            }
+        }
+        // dos "mensajes"
+        for k in 2: Rectangle {
+            x: 58px;
+            y: 14px + k * 30px;
+            width: parent.width - 72px;
+            height: 22px;
+            Rectangle {
+                x: 0;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: k == 0 ? (root.th.own-accent ? root.th.acc-c : Theme.accent) : root.th.muted;
+            }
+            Rectangle {
+                x: 28px;
+                y: 2px;
+                width: k == 0 ? parent.width - 40px : parent.width - 70px;
+                height: 7px;
+                border-radius: 4px;
+                background: root.th.text.with-alpha(0.75);
+            }
+            Rectangle {
+                x: 28px;
+                y: 13px;
+                width: k == 0 ? parent.width - 80px : parent.width - 50px;
+                height: 6px;
+                border-radius: 3px;
+                background: root.th.faint;
+            }
+        }
+        // Nombre con la letra del tema y, debajo, su estilo
+        Text {
+            x: 58px;
+            y: parent.height - 46px;
+            text: root.th.name;
+            color: root.th.text;
+            font-family: root.th.font;
+            font-size: 15px * root.th.fscale;
+            font-weight: 800;
+        }
+        Text {
+            x: 58px;
+            y: parent.height - 22px;
+            text: root.th.style;
+            color: root.th.muted;
+            font-size: 11px;
+        }
+        if root.selected: Rectangle {
+            x: parent.width - 30px;
+            y: parent.height - 30px;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: Theme.accent;
+            Icon {
+                icon: Icons.check;
+                size: 13px;
+                tint: #ffffff;
+            }
+        }
+    }
+}
+
+export component SettingsAppearance inherits VerticalLayout {
+    spacing: 18px;
+    SetHead {
+        text: "Tema";
+    }
+    // Seis temas en dos filas de tres; cada tarjeta es un mini chat con sus colores
+    FlexboxLayout {
+        spacing: 12px;
+        for th[i] in Theme.schemes: ThemeCard {
+            th: th;
+            selected: Theme.mode == i;
+            clicked => {
+                Theme.mode = i;
+                AppState.set-theme(i);
+            }
+        }
+    }
+    if Theme.s.own-accent: Text {
+        text: "Este tema trae sus propios colores; el color de la app de abajo se usa con Oscuro, Claro y Negro.";
+        color: Theme.faint;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    SetSep { }
+    SetHead {
+        text: "Color de la app";
+    }
+    Text {
+        text: "Cambia el color de los botones, menciones y detalles de toda la app.";
+        color: Theme.muted;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    // Dos filas de 5 colores
+    for row in [0, 5]: HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        for k in [0, 1, 2, 3, 4]: VerticalLayout {
+            property <int> i: row + k;
+            spacing: 6px;
+            width: 84px;
+            ta := TouchArea {
+                height: 56px;
+                mouse-cursor: pointer;
+                clicked => {
+                    Theme.palette = i;
+                    Prefs.set-palette(i);
+                }
+                Rectangle {
+                    border-radius: 12px;
+                    background: @linear-gradient(135deg, Theme.palettes[i].a 0%, Theme.palettes[i].b 100%);
+                    border-width: Theme.palette == i ? 3px : 0px;
+                    border-color: Theme.text;
+                    drop-shadow-blur: ta.has-hover ? 10px : 0px;
+                    drop-shadow-color: Theme.palettes[i].c.with-alpha(0.6);
+                    if Theme.palette == i: Icon {
+                        icon: Icons.check;
+                        size: 22px;
+                        tint: #ffffff;
+                    }
+                }
+            }
+            Text {
+                text: Theme.palettes[i].name;
+                color: Theme.palette == i ? Theme.text : Theme.muted;
+                font-size: 12px;
+                font-weight: Theme.palette == i ? 700 : 400;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    SetSep { }
+    SetHead {
+        text: "Ícono de la app";
+    }
+    Text {
+        text: "El ícono de la ventana y de la barra de tareas. También gratis.";
+        color: Theme.muted;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        for img[i] in Prefs.icon-variants: ita := TouchArea {
+            width: 56px;
+            height: 56px;
+            mouse-cursor: pointer;
+            clicked => { Prefs.set-app-icon(i); }
+            Rectangle {
+                border-radius: 12px;
+                background: ita.has-hover ? Theme.hover : Theme.bg-1;
+                border-width: Prefs.app-icon == i ? 3px : 1px;
+                border-color: Prefs.app-icon == i ? Theme.accent : Theme.border;
+                Image {
+                    source: img;
+                    width: 40px;
+                    height: 40px;
+                }
+            }
+        }
+    }
+    Text {
+        text: "Atajo: Ctrl+K abre el buscador rápido de canales, privados y amigos.";
+        color: Theme.faint;
+        font-size: 12px;
+    }
+}

@@ -1,0 +1,32 @@
+// Idioma y hora.
+import { Theme, Icons } from "../../theme.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetChoice, SetSep, SetHead, SetNote } from "common.slint";
+
+export component SettingsClock inherits VerticalLayout {
+    spacing: 18px;
+    SetHead {
+        text: "Idioma";
+    }
+    SetChoice {
+        options: [{ t: "Español", d: "Toda la app está en español." }];
+        selected: 0;
+    }
+    SetSep { }
+    SetHead {
+        text: "Formato de la hora";
+    }
+    SetChoice {
+        options: [
+            { t: "24 horas", d: "hoy a las 21:30" },
+            { t: "12 horas", d: "hoy a las 9:30 p. m." },
+        ];
+        selected: Prefs.clock-12 ? 1 : 0;
+        picked(i) => { Prefs.set-clock-12(i == 1); }
+    }
+    SetNote {
+        icon: Icons.clock;
+        text: "La hora de los mensajes sale siempre en la zona horaria de tu PC.";
+    }
+}

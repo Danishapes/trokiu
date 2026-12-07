@@ -1,0 +1,105 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { GuildBans } from "guild-settings/bans.slint";
+import { GuildSoundList } from "guild-settings/sounds.slint";
+import { GuildSoundBar } from "guild-settings/sounds.slint";
+import { GuildEmojiList } from "guild-settings/emojis.slint";
+import { GuildEmojiBar } from "guild-settings/emojis.slint";
+import { GuildMemberList } from "guild-settings/members.slint";
+import { GuildRoles } from "guild-settings/roles.slint";
+
+// Ajustes del servidor (roles, miembros, baneos)
+export component GuildSettings inherits Rectangle {
+    if AppState.gs-open: Scrim {
+        dismiss => { AppState.gs-open = false; }
+    }
+    if AppState.gs-open: Card {
+        width: min(920px, parent.width - 60px);
+        height: min(640px, parent.height - 60px);
+        TouchArea { }
+        HorizontalLayout {
+            // Pestañas
+            Rectangle {
+                width: 200px;
+                background: Theme.bg-0;
+                border-top-left-radius: 14px;
+                border-bottom-left-radius: 14px;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 4px;
+                    alignment: start;
+                    Text {
+                        text: AppState.guild-name;
+                        color: Theme.faint;
+                        font-size: 11px;
+                        font-weight: 800;
+                        overflow: elide;
+                    }
+                    for t[i] in ["Roles", "Miembros", "Baneos", "Emojis", "Sonidos"]: NavRow {
+                        has-icon: false;
+                        text: t;
+                        active: AppState.gs-tab == i;
+                        clicked => {
+                            AppState.gs-tab = i;
+                            AppState.gs-tab-changed(i);
+                        }
+                    }
+                }
+            }
+            // Contenido
+            VerticalLayout {
+                horizontal-stretch: 1;
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text {
+                        text: AppState.gs-tab == 0 ? "Roles" : AppState.gs-tab == 1 ? "Miembros" : AppState.gs-tab == 2 ? "Baneos" : AppState.gs-tab == 3 ? "Emojis" : "Sonidos";
+                        color: Theme.text;
+                        font-size: 20px;
+                        font-weight: 800;
+                        horizontal-stretch: 1;
+                    }
+                    IconButton {
+                        icon: Icons.x;
+                        clicked => { AppState.gs-open = false; }
+                    }
+                }
+
+                // --- Roles: lista a la izquierda, editor a la derecha ---
+                if AppState.gs-tab == 0: GuildRoles { }
+
+                // --- Miembros ---
+                if AppState.gs-tab == 1: Text {
+                    text: "Clic derecho en alguien para darle roles, apodo, aislarlo, expulsarlo o banearlo.";
+                    color: Theme.faint;
+                    font-size: 12px;
+                }
+                if AppState.gs-tab == 1: GuildMemberList { }
+
+
+                // --- Emojis del servidor ---
+                if AppState.gs-tab == 3: GuildEmojiBar { }
+                if AppState.gs-tab == 3: GuildEmojiList { }
+
+
+                // --- Mesa de sonidos ---
+                if AppState.gs-tab == 4: GuildSoundBar { }
+                if AppState.gs-tab == 4: GuildSoundList { }
+
+                // --- Baneos ---
+                if AppState.gs-tab == 2 && AppState.gs-bans.length == 0: Text {
+                    vertical-stretch: 1;
+                    text: "No hay nadie baneado.";
+                    color: Theme.faint;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                if AppState.gs-tab == 2 && AppState.gs-bans.length > 0: GuildBans { }
+            }
+        }
+    }
+}

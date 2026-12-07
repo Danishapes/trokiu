@@ -1,0 +1,73 @@
+// Modo streamer: esconde tus datos y silencia avisos mientras transmites.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon } from "../../widgets.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSwitch, SetSep, SetHead, SetNote } from "common.slint";
+
+export component SettingsStreamer inherits VerticalLayout {
+    spacing: 18px;
+    Rectangle {
+        border-radius: 12px;
+        background: Prefs.streamer-on ? @linear-gradient(120deg, #7b5cff 0%, #b45cff 100%) : Theme.bg-1;
+        border-width: 1px;
+        border-color: Prefs.streamer-on ? transparent : Theme.border;
+        height: hero.preferred-height;
+        hero := HorizontalLayout {
+            padding: 16px;
+            spacing: 14px;
+            Icon {
+                icon: Icons.cast;
+                size: 28px;
+                tint: Prefs.streamer-on ? #ffffff : Theme.muted;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: Prefs.streamer-on ? "El modo streamer está encendido" : "El modo streamer está apagado";
+                    color: Prefs.streamer-on ? #ffffff : Theme.text;
+                    font-weight: 800;
+                    font-size: 16px;
+                }
+                Text {
+                    text: "Protege tus datos cuando transmites o compartes pantalla.";
+                    color: Prefs.streamer-on ? #ffffffcc : Theme.faint;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+    SetSwitch {
+        title: "Encender el modo streamer";
+        desc: "Lo prendes y lo apagas a mano (también con un atajo de teclado).";
+        on: Prefs.streamer-manual;
+        toggled(v) => { Prefs.set-streamer(0, v); }
+    }
+    SetSwitch {
+        title: "Encenderlo solo al abrir OBS o Streamlabs";
+        desc: "Trokiu revisa cada pocos segundos si tienes un programa de transmisión abierto.";
+        on: Prefs.streamer-auto;
+        toggled(v) => { Prefs.set-streamer(1, v); }
+    }
+    SetSep { }
+    SetHead {
+        text: "Qué hace";
+    }
+    SetSwitch {
+        title: "Esconder datos personales";
+        desc: "Tapa los códigos de invitación de tus servidores, para que nadie los copie desde la transmisión y se meta.";
+        on: Prefs.streamer-hide;
+        toggled(v) => { Prefs.set-streamer(2, v); }
+    }
+    SetSwitch {
+        title: "Sin sonidos ni notificaciones";
+        desc: "No suena nada ni salen avisos de Windows mientras transmites (las llamadas sí te siguen sonando).";
+        on: Prefs.streamer-quiet;
+        toggled(v) => { Prefs.set-streamer(3, v); }
+    }
+    SetNote {
+        icon: Icons.eye-off;
+        text: "Mientras está encendido verás una barra morada arriba; clic en ella para apagarlo.";
+        tint: #9b6bff;
+    }
+}

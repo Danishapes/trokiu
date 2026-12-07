@@ -1,0 +1,91 @@
+// Accesibilidad: tamaño del texto, colores de roles y menos animaciones.
+import { Slider } from "std-widgets.slint";
+import { Theme, Icons } from "../../theme.slint";
+import { Avatar, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSwitch, SetSep, SetHead } from "common.slint";
+
+export component SettingsAccess inherits VerticalLayout {
+    spacing: 18px;
+    SetHead {
+        text: "Tamaño del texto del chat";
+    }
+    // Vista previa con el tamaño elegido
+    Rectangle {
+        border-radius: 10px;
+        background: Theme.bg-1;
+        border-width: 1px;
+        border-color: Theme.border;
+        height: prev.preferred-height;
+        prev := HorizontalLayout {
+            padding: 14px;
+            spacing: 12px;
+            Avatar {
+                size: 40px;
+                src: AppState.me-avatar;
+                has-src: AppState.me-has-avatar;
+                initial: AppState.me-initial;
+                tint: AppState.me-color;
+            }
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: AppState.me-name;
+                    color: Prefs.role-colors ? Theme.accent : Theme.text;
+                    font-weight: 700;
+                    font-size: Theme.chat-size;
+                }
+                Text {
+                    text: "¡Así se van a ver los mensajes! Puedes agrandarlos o achicarlos.";
+                    color: Theme.text;
+                    font-size: Theme.chat-size;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: "A";
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Slider {
+            horizontal-stretch: 1;
+            minimum: 12;
+            maximum: 22;
+            value: Prefs.chat-size;
+            changed(v) => { Theme.chat-size = round(v) * 1px; }
+            released(v) => { Prefs.set-chat-size(round(v)); }
+        }
+        Text {
+            text: "A";
+            color: Theme.muted;
+            font-size: 20px;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 50px;
+            text: round(Theme.chat-size / 1px) + " px";
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+    }
+    SetSep { }
+    SetSwitch {
+        title: "Mostrar los nombres con el color de su rol";
+        desc: "En los servidores, el nombre de cada persona sale del color de su rol más alto.";
+        on: Prefs.role-colors;
+        toggled(v) => { Prefs.set-role-colors(v); }
+    }
+    SetSwitch {
+        title: "Reducir el movimiento";
+        desc: "Quita las animaciones de la interfaz, de las súper reacciones y de las fotos animadas.";
+        on: Prefs.reduce-motion;
+        toggled(v) => { Prefs.set-reduce-motion(v); }
+    }
+}

@@ -1,0 +1,48 @@
+// Pantalla de arranque: se ve mientras Trokiu vuelve a entrar con la sesión
+// guardada, en vez de enseñar el login un instante.
+import { Theme, Icons } from "../theme.slint";
+import { Btn } from "../widgets.slint";
+
+export component SplashView inherits Rectangle {
+    // Vacío mientras conecta; con texto si no se pudo conectar.
+    in property <string> status;
+    callback retry();
+    callback other-account();
+    background: Theme.bg-0;
+    TouchArea { }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: Icons.logo;
+                width: 84px;
+                height: 84px;
+                opacity: root.status == "" ? pulse : 1;
+                property <float> pulse: 0.55 + 0.45 * abs(sin(animation-tick() / 1.4ms * 0.18deg));
+            }
+        }
+        Text {
+            text: root.status == "" ? "Conectando…" : root.status;
+            color: root.status == "" ? Theme.muted : Theme.text;
+            font-size: 15px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.status != "": HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            Btn {
+                text: "Reintentar";
+                clicked => { root.retry(); }
+            }
+            Btn {
+                text: "Entrar con otra cuenta";
+                kind: 1;
+                clicked => { root.other-account(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,292 @@
+// Partes de un mensaje: vista previa de enlaces, archivos, reacciones e hilo.
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "items.slint";
+import { Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle } from "basic.slint";
+
+/// Vista previa de un enlace, imagen o archivo, y los demás archivos.
+export component MsgMedia inherits VerticalLayout {
+    in property <MsgItem> m;
+    callback open-attachment();
+    callback open-attachment-at(int);
+    callback open-link(string);
+    callback react(string);
+    callback more-reactions();
+    callback open-thread();
+    spacing: 4px;
+    if root.m.has-embed: Rectangle {
+        max-width: 440px;
+        border-radius: 8px;
+        background: Theme.bg-1;
+        height: emb.preferred-height;
+        Rectangle {
+            x: 0;
+            width: 4px;
+            border-top-left-radius: 8px;
+            border-bottom-left-radius: 8px;
+            background: Theme.accent;
+        }
+        emb := VerticalLayout {
+            padding: 12px;
+            padding-left: 16px;
+            spacing: 5px;
+            if root.m.embed-site != "": Text {
+                text: root.m.embed-site;
+                color: Theme.faint;
+                font-size: 11px;
+            }
+            if root.m.embed-title != "": Text {
+                text: root.m.embed-title;
+                color: Theme.link;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            if root.m.embed-desc != "": Text {
+                text: root.m.embed-desc;
+                color: Theme.muted;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            if root.m.embed-has-image: Rectangle {
+                width: root.m.embed-w;
+                height: root.m.embed-h;
+                border-radius: 6px;
+                clip: true;
+                background: Theme.bg-3;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.m.embed-image;
+                    image-fit: cover;
+                }
+            }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-link(root.m.embed-url); }
+        }
+    }
+    if root.m.attach-kind == 1: Rectangle {
+        width: root.m.attach-w;
+        height: root.m.attach-h;
+        border-radius: 10px;
+        background: Theme.bg-3;
+        clip: true;
+        if root.m.attach-loaded: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.m.attach-image;
+            image-fit: cover;
+        }
+        if !root.m.attach-loaded: Text {
+            text: root.m.attach-expired ? "Imagen caducada" : "Cargando imagen…";
+            color: Theme.faint;
+            font-size: 12px;
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-attachment(); }
+        }
+    }
+    if root.m.attach-kind == 2: Rectangle {
+        max-width: 380px;
+        height: 60px;
+        border-radius: 10px;
+        background: file-ta.has-hover ? Theme.active : Theme.bg-3;
+        border-width: 1px;
+        border-color: Theme.border;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            Icon {
+                icon: Icons.file;
+                size: 30px;
+                tint: root.m.attach-expired ? Theme.faint : Theme.accent;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.m.attach-name;
+                    color: root.m.attach-expired ? Theme.muted : Theme.link;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.m.attach-size + (root.m.attach-note != "" ? " · " + root.m.attach-note : "");
+                    color: Theme.faint;
+                    font-size: 11px;
+                    overflow: elide;
+                }
+            }
+            Icon {
+                icon: Icons.download;
+                size: 20px;
+                tint: file-ta.has-hover ? Theme.text : Theme.muted;
+            }
+        }
+        file-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-attachment(); }
+        }
+    }
+    if root.m.attach-kind == 1 && root.m.attach-note != "": Text {
+        text: root.m.attach-note;
+        color: Theme.faint;
+        font-size: 11px;
+    }
+    // Los demás archivos del mensaje
+    for a in root.m.more: VerticalLayout {
+        alignment: start;
+        if a.kind == 1: Rectangle {
+            width: a.w;
+            height: a.h;
+            border-radius: 10px;
+            background: Theme.bg-3;
+            clip: true;
+            if a.loaded: Image {
+                width: parent.width;
+                height: parent.height;
+                source: a.image;
+                image-fit: cover;
+            }
+            if !a.loaded: Text {
+                text: a.expired ? "Imagen caducada" : "Cargando imagen…";
+                color: Theme.faint;
+                font-size: 12px;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-attachment-at(a.index); }
+            }
+        }
+        if a.kind == 2: mf-ta := TouchArea {
+            max-width: 380px;
+            height: 52px;
+            mouse-cursor: pointer;
+            clicked => { root.open-attachment-at(a.index); }
+            Rectangle {
+                border-radius: 10px;
+                background: mf-ta.has-hover ? Theme.active : Theme.bg-3;
+                border-width: 1px;
+                border-color: Theme.border;
+            }
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 10px;
+                Icon {
+                    icon: Icons.file;
+                    size: 26px;
+                    tint: a.expired ? Theme.faint : Theme.accent;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: a.name;
+                        color: a.expired ? Theme.muted : Theme.link;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: a.size + (a.note != "" ? " · " + a.note : "");
+                        color: Theme.faint;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Reacciones y el hilo que salió de este mensaje.
+export component MsgReactions inherits VerticalLayout {
+    in property <MsgItem> m;
+    callback open-attachment();
+    callback open-attachment-at(int);
+    callback open-link(string);
+    callback react(string);
+    callback more-reactions();
+    callback open-thread();
+    spacing: 4px;
+    if root.m.reactions.length > 0: HorizontalLayout {
+        spacing: 5px;
+        alignment: start;
+        padding-top: 2px;
+        for r in root.m.reactions: Rectangle {
+            height: r.big ? 30px : 26px;
+            width: r.big ? 64px : 52px;
+            border-radius: self.height / 2;
+            background: r.big ? @linear-gradient(120deg, Theme.palettes[Theme.palette].a.with-alpha(r.mine ? 0.45 : 0.25) 0%, Theme.palettes[Theme.palette].b.with-alpha(r.mine ? 0.45 : 0.25) 100%)
+                : r.mine ? Theme.accent.with-alpha(0.16) : (rta.has-hover ? Theme.active : Theme.bg-3);
+            border-width: r.big ? 2px : 1px;
+            border-color: r.big ? Theme.accent : r.mine ? Theme.accent.with-alpha(0.7) : Theme.border;
+            drop-shadow-blur: r.big ? (rta.has-hover ? 12px : 6px) : 0px;
+            drop-shadow-color: Theme.accent.with-alpha(0.55);
+            HorizontalLayout {
+                padding-left: 7px;
+                padding-right: 8px;
+                spacing: 5px;
+                alignment: center;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        source: r.image;
+                        width: r.big ? (rta.has-hover && !Theme.reduce-motion ? 24px : 20px) : 16px;
+                        height: self.width;
+                        animate width { duration: Theme.reduce-motion ? 0ms : 160ms; easing: ease-out-back; }
+                    }
+                }
+                Text {
+                    text: r.count;
+                    color: r.big ? Theme.text : r.mine ? Theme.accent : Theme.muted;
+                    font-size: 12px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+            rta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.react(r.emoji); }
+            }
+        }
+    }
+    // Hilo de este mensaje
+    if root.m.has-thread: th-ta := TouchArea {
+        max-width: 420px;
+        height: 40px;
+        mouse-cursor: pointer;
+        clicked => { root.open-thread(); }
+        Rectangle {
+            border-radius: 8px;
+            background: th-ta.has-hover ? Theme.active : Theme.bg-1;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 12px;
+            spacing: 8px;
+            Icon {
+                icon: Icons.message;
+                size: 16px;
+                tint: Theme.accent;
+            }
+            Text {
+                text: root.m.thread-name;
+                color: Theme.text;
+                font-weight: 700;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: root.m.thread-info;
+                color: Theme.link;
+                font-size: 12px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

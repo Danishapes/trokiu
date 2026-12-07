@@ -1,0 +1,19 @@
+# Compilación
+/target/
+/dist/
+*.exe
+*.tgz
+
+# Se descargan con scripts/assets.sh
+/crates/client/ui/icons/
+/crates/client/ui/emoji/
+/crates/client/ui/fonts/
+
+# Datos de un servidor local
+/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Datos privados de despliegue
+*.env

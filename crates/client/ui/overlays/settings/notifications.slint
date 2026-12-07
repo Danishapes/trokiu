@@ -1,0 +1,58 @@
+// Notificaciones: avisos de Windows, sonidos por evento y barra de tareas.
+import { Theme, Icons } from "../../theme.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSwitch, SetSep, SetHead, SetNote } from "common.slint";
+
+export component SettingsNotify inherits VerticalLayout {
+    spacing: 18px;
+    SetSwitch {
+        title: "Notificaciones de Windows";
+        desc: "Muestra quién te escribió y qué, cuando Trokiu no está al frente.";
+        on: AppState.toasts-on;
+        toggled(v) => { AppState.set-toasts(v); }
+    }
+    SetSep { }
+    SetHead {
+        text: "Barra de tareas";
+    }
+    SetSwitch {
+        title: "Número de mensajes sin leer";
+        desc: "El circulito rojo con el número encima del ícono de Trokiu.";
+        on: Prefs.taskbar-badge;
+        toggled(v) => { Prefs.set-taskbar(v, Prefs.taskbar-flash); }
+    }
+    SetSwitch {
+        title: "Hacer parpadear el ícono";
+        desc: "Cuando te escriben, te llaman o te mandan una solicitud y Trokiu está detrás.";
+        on: Prefs.taskbar-flash;
+        toggled(v) => { Prefs.set-taskbar(Prefs.taskbar-badge, v); }
+    }
+    SetSep { }
+    SetHead {
+        text: "Sonidos";
+    }
+    SetSwitch {
+        title: "Todos los sonidos";
+        desc: "Apagarlo silencia todos los de abajo.";
+        on: AppState.sounds-on;
+        toggled(v) => { AppState.set-sounds(v); }
+    }
+    for s[i] in [
+        { t: "Mensaje nuevo", d: "Por privado, mención o solicitud de amistad." },
+        { t: "Llamada entrante", d: "El timbre cuando alguien te llama." },
+        { t: "Llamando", d: "El \"pip… pip…\" mientras esperas que contesten." },
+        { t: "Alguien entra o sale de la llamada", d: "También cuando entras o sales tú." },
+        { t: "Silenciar y activar el micrófono", d: "Un tono corto al cambiarlo." },
+    ]: SetSwitch {
+        title: s.t;
+        desc: s.d;
+        on: Prefs.sounds[i];
+        enabled: AppState.sounds-on;
+        toggled(v) => { Prefs.set-sound(i, v); }
+    }
+    SetNote {
+        icon: Icons.moon;
+        text: "En No molestar no suenan los mensajes ni salen avisos. Cada servidor y canal también tiene sus propios avisos: clic derecho sobre él.";
+    }
+}

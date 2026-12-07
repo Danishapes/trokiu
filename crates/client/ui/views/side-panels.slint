@@ -1,0 +1,278 @@
+import { CardBannerFx, CardFrame, CardStats } from "../themes/card-fx.slint";
+import { Prefs } from "../core/prefs.slint";
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// v0.9.8: como la tarjeta de perfil (banner, sobre mí, desde cuándo, servidores
+// en común) y con los efectos del tema.
+export component DmProfilePanel inherits Rectangle {
+    width: 280px;
+    background: Theme.side-bg;
+    // Banner: la imagen de la persona, su color elegido o su color de siempre
+    Rectangle {
+        y: 0;
+        height: 110px;
+        background: Prefs.dm-has-banner ? Theme.bg-3 : Prefs.dm-has-accent ? Prefs.dm-accent : AppState.dm-peer.color;
+        if Prefs.dm-has-banner: Image {
+            width: parent.width;
+            height: parent.height;
+            source: Prefs.dm-banner;
+            image-fit: cover;
+        }
+        CardBannerFx {
+            width: parent.width;
+            height: parent.height;
+            days: Prefs.dm-days;
+            user-id: AppState.dm-peer.id;
+        }
+    }
+    VerticalLayout {
+        padding: 18px;
+        padding-top: 62px;
+        spacing: 10px;
+        alignment: start;
+        Rectangle {
+            width: 92px;
+            height: 92px;
+            border-radius: 46px;
+            background: Theme.bg-1;
+            Avatar {
+                size: 80px;
+                src: AppState.dm-peer.avatar;
+                has-src: AppState.dm-peer.has-avatar;
+                initial: AppState.dm-peer.initial;
+                tint: AppState.dm-peer.color;
+                status: AppState.dm-peer.status;
+                ring: Theme.bg-1;
+            }
+        }
+        Text {
+            text: AppState.dm-peer.name;
+            color: Theme.text;
+            font-family: Theme.display-font;
+            font-size: Theme.title-size(20px);
+            font-weight: 900;
+        }
+        if Prefs.dm-pronouns != "": Text {
+            text: Prefs.dm-pronouns;
+            color: Theme.muted;
+            font-size: 13px;
+        }
+        // Signos vitales, nivel o rareza (según el tema)
+        if Theme.deco > 0 && Prefs.dm-loaded: CardStats {
+            status: AppState.dm-peer.status;
+            days: Prefs.dm-days;
+        }
+        Rectangle {
+            border-radius: Theme.r(10px);
+            background: Theme.bg-0;
+            height: profile-box.preferred-height;
+            profile-box := VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+                if Prefs.dm-bio != "": SectionTitle {
+                    text: "SOBRE MÍ";
+                }
+                if Prefs.dm-bio != "": Text {
+                    text: Prefs.dm-bio;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                if Prefs.dm-since != "" && Prefs.dm-loaded: SectionTitle {
+                    text: "EN TROKIU DESDE";
+                }
+                if Prefs.dm-since != "" && Prefs.dm-loaded: Text {
+                    text: Prefs.dm-since;
+                    color: Theme.text;
+                }
+                if Prefs.dm-mutual != "" && Prefs.dm-loaded: SectionTitle {
+                    text: "SERVIDORES EN COMÚN";
+                }
+                if Prefs.dm-mutual != "" && Prefs.dm-loaded: Text {
+                    text: Prefs.dm-mutual;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                SectionTitle {
+                    text: "ESTADO";
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 10px;
+                            height: 10px;
+                            border-radius: 5px;
+                            background: Sts.color(AppState.dm-peer.status);
+                        }
+                    }
+                    Text {
+                        text: Sts.label(AppState.dm-peer.status);
+                        color: Theme.text;
+                    }
+                }
+                if AppState.dm-peer.status-text != "": Text {
+                    text: AppState.dm-peer.status-text;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    // Marco del tema, encima de todo
+    CardFrame {
+        width: root.width;
+        height: root.height;
+        days: Prefs.dm-days;
+    }
+}
+
+export component GroupMembersPanel inherits Rectangle {
+    width: 260px;
+    background: Theme.bg-1;
+    VerticalLayout {
+        padding: 12px;
+        padding-top: 18px;
+        spacing: 6px;
+        HorizontalLayout {
+            padding-left: 8px;
+            SectionTitle {
+                text: "MIEMBROS — " + AppState.dm-members.length;
+            }
+        }
+        for p in AppState.dm-members: PersonRow {
+            p: p;
+            dim: p.status == 3;
+            avatar-size: 32px;
+            clicked => { AppState.show-profile(p.id); }
+            menu(x, y) => { AppState.open-ctx("user", p.id, x, y); }
+        }
+        Rectangle {
+            height: 8px;
+        }
+        Btn {
+            text: "Añadir amigos";
+            kind: 1;
+            has-icon: true;
+            icon: Icons.user-plus;
+            clicked => { AppState.group-add-open(); }
+        }
+        Btn {
+            text: "Cambiar nombre";
+            kind: 1;
+            has-icon: true;
+            icon: Icons.pencil;
+            clicked => { AppState.group-rename(); }
+        }
+        Btn {
+            text: "Salir del grupo";
+            kind: 2;
+            has-icon: true;
+            icon: Icons.logout;
+            clicked => { AppState.group-leave(); }
+        }
+    }
+}
+
+export component MembersPanel inherits Rectangle {
+    width: 240px;
+    background: Theme.bg-1;
+    Flickable {
+        content-height: mem.preferred-height;
+        mem := VerticalLayout {
+            width: parent.width;
+            padding: 10px;
+            padding-top: 18px;
+            spacing: 2px;
+            alignment: start;
+            // Grupos: roles que se muestran aparte, "En línea" y "Desconectados"
+            for g[gi] in AppState.member-groups: VerticalLayout {
+                spacing: 2px;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-top: gi == 0 ? 0px : 16px;
+                    padding-bottom: 4px;
+                    SectionTitle {
+                        text: g.title;
+                    }
+                }
+                for p in g.people: PersonRow {
+                    p: p;
+                    dim: p.status == 3;
+                    avatar-size: 32px;
+                    clicked => { AppState.show-profile(p.id); }
+                    menu(x, y) => { AppState.open-ctx("user", p.id, x, y); }
+                }
+            }
+        }
+    }
+}
+
+export component PinsSearchPanel inherits Rectangle {
+    width: 320px;
+    background: Theme.bg-1;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Icon {
+                icon: AppState.side-panel == 1 ? Icons.pin : AppState.side-panel == 3 ? Icons.message : AppState.side-panel == 4 ? Icons.bell : Icons.search;
+                size: 18px;
+                tint: Theme.muted;
+            }
+            Text {
+                text: AppState.side-panel == 1 ? "Mensajes fijados" : AppState.side-panel == 3 ? AppState.thread-title : AppState.side-panel == 4 ? "Menciones" : (AppState.searching ? "Buscando…" : AppState.search-results.length + " resultados");
+                overflow: elide;
+                color: Theme.text;
+                font-weight: 800;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                width: 28px;
+                height: 28px;
+                icon: Icons.x;
+                tip: "Cerrar";
+                icon-size: 16px;
+                clicked => { AppState.side-panel = 0; }
+            }
+        }
+        ListView {
+            vertical-stretch: 1;
+            for m in (AppState.side-panel == 1 ? AppState.pins : AppState.side-panel == 3 ? AppState.thread-msgs : AppState.side-panel == 4 ? AppState.inbox-msgs : AppState.search-results): VerticalLayout {
+                padding-bottom: 6px;
+                MiniMessage {
+                    m: m;
+                    clicked => {
+                        if (AppState.side-panel != 3) {
+                            AppState.jump-to(m.id);
+                        }
+                    }
+                }
+            }
+        }
+        // Escribir en el hilo
+        if AppState.side-panel == 3: Input {
+            text <=> AppState.thread-draft;
+            placeholder: "Responder en el hilo";
+            fill: Theme.bg-3;
+            accepted => {
+                if (self.text != "") {
+                    AppState.thread-send(self.text);
+                }
+            }
+        }
+        if (AppState.side-panel == 1 ? AppState.pins.length : AppState.side-panel == 3 ? 1 : AppState.side-panel == 4 ? AppState.inbox-msgs.length : AppState.search-results.length) == 0 && !AppState.searching: Text {
+            text: AppState.side-panel == 1 ? "No hay mensajes fijados. Pasa el ratón por un mensaje y toca el alfiler." : AppState.side-panel == 4 ? "Nadie te ha mencionado últimamente." : "No se encontró nada.";
+            color: Theme.faint;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+    }
+}

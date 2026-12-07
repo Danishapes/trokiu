@@ -1,0 +1,153 @@
+import { CardBannerFx, CardFrame, CardStats } from "../themes/card-fx.slint";
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { Prefs } from "../core/prefs.slint";
+
+// Perfil de alguien
+export component ProfileCard inherits Rectangle {
+    if AppState.profile-open: Scrim {
+        dismiss => { AppState.profile-open = false; }
+    }
+    if AppState.profile-open: Card {
+        width: 340px;
+        height: pf.preferred-height;
+        TouchArea { }
+        clip: true;
+        Rectangle {
+            y: 0;
+            height: 110px;
+            background: Prefs.card-has-banner ? Theme.bg-3 : Prefs.card-has-accent ? Prefs.card-accent : AppState.profile.color;
+            if Prefs.card-has-banner: Image {
+                width: parent.width;
+                height: parent.height;
+                source: Prefs.card-banner;
+                image-fit: cover;
+            }
+            // Efecto del tema sobre el banner
+            CardBannerFx {
+                width: parent.width;
+                height: parent.height;
+                days: Prefs.card-days;
+                user-id: AppState.profile.id;
+            }
+        }
+        pf := VerticalLayout {
+            padding: 18px;
+            padding-top: 66px;
+            spacing: 10px;
+            Rectangle {
+                width: 96px;
+                height: 96px;
+                border-radius: 48px;
+                background: Theme.bg-1;
+                Avatar {
+                    size: 84px;
+                    src: AppState.profile.avatar;
+                    has-src: AppState.profile.has-avatar;
+                    initial: AppState.profile.initial;
+                    tint: AppState.profile.color;
+                    status: AppState.profile.status;
+                    ring: Theme.bg-1;
+                }
+            }
+            Text {
+                text: AppState.profile.name;
+                color: Theme.text;
+                font-family: Theme.display-font;
+                font-size: Theme.title-size(22px);
+                font-weight: 900;
+            }
+            // Signos vitales, nivel o rareza (según el tema)
+            if Theme.deco > 0: CardStats {
+                status: AppState.profile.status;
+                days: Prefs.card-days;
+            }
+            if Prefs.card-pronouns != "": Text {
+                text: Prefs.card-pronouns;
+                color: Theme.muted;
+                font-size: 13px;
+            }
+            if AppState.profile.status-text != "": Text {
+                text: AppState.profile.status-text;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            Rectangle {
+                border-radius: 10px;
+                background: Theme.bg-0;
+                height: pinfo.preferred-height;
+                pinfo := VerticalLayout {
+                    padding: 14px;
+                    spacing: 6px;
+                    if Prefs.card-bio != "": SectionTitle {
+                        text: "SOBRE MÍ";
+                    }
+                    if Prefs.card-bio != "": Text {
+                        text: Prefs.card-bio;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    SectionTitle {
+                        text: "EN TROKIU DESDE";
+                    }
+                    Text {
+                        text: AppState.profile-since;
+                        color: Theme.text;
+                    }
+                    if AppState.profile-mutual != "": SectionTitle {
+                        text: "SERVIDORES EN COMÚN";
+                    }
+                    if AppState.profile-mutual != "": Text {
+                        text: AppState.profile-mutual;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if !AppState.profile-is-me: HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    text: "Mensaje";
+                    has-icon: true;
+                    icon: Icons.message;
+                    clicked => {
+                        AppState.profile-open = false;
+                        AppState.friend-message(AppState.profile.id);
+                    }
+                }
+                Btn {
+                    kind: 1;
+                    text: "Llamar";
+                    has-icon: true;
+                    icon: Icons.phone;
+                    clicked => {
+                        AppState.profile-open = false;
+                        AppState.friend-call(AppState.profile.id);
+                    }
+                }
+                if AppState.profile-friend == -1: Btn {
+                    kind: 3;
+                    text: "Agregar";
+                    has-icon: true;
+                    icon: Icons.user-plus;
+                    clicked => { AppState.friend-add(AppState.profile.name); }
+                }
+                if AppState.profile-friend == 1: Btn {
+                    kind: 3;
+                    text: "Aceptar";
+                    clicked => { AppState.friend-accept(AppState.profile.id); }
+                }
+            }
+        }
+        // Marco del tema, encima de todo
+        CardFrame {
+            width: parent.width;
+            height: parent.height;
+            days: Prefs.card-days;
+        }
+    }
+}

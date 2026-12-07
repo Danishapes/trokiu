@@ -1,0 +1,33 @@
+// v0.9.5: plantillas de servidor y novedades de cada versión.
+// Vive aparte de AppState para que ese archivo no siga creciendo.
+
+/// Una plantilla para crear servidor.
+export struct TemplateItem {
+    key: string,
+    name: string,
+    desc: string,
+    // "3 categorías · 5 canales de texto · 3 de voz"
+    detail: string,
+}
+
+/// Lo nuevo de una versión.
+export struct NewsItem {
+    version: string,
+    date: string,
+    title: string,
+    items: [string],
+}
+
+export global Extras {
+    // ----- Crear servidor -----
+    in property <[TemplateItem]> templates;
+    in-out property <int> template: 0;
+    // 0 elegir plantilla · 1 nombre · 2 unirse con código
+    in-out property <int> create-step: 0;
+
+    // ----- Novedades -----
+    in property <[NewsItem]> news;
+    // Hoja "lo nuevo" que sale una vez después de actualizar
+    in-out property <bool> news-open;
+    callback news-seen();
+}

@@ -1,0 +1,151 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component FriendsView inherits Rectangle {
+    horizontal-stretch: 1;
+    if AppState.home-tab == 3: VerticalLayout {
+        padding: 28px;
+        spacing: 10px;
+        alignment: start;
+        Text {
+            text: "AÑADIR AMIGO";
+            color: Theme.text;
+            font-weight: 900;
+            font-size: 15px;
+        }
+        Text {
+            text: "Escribe el nombre de usuario de tu amigo. Le llegará una solicitud.";
+            color: Theme.muted;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            friend-input := Input {
+                text <=> AppState.dialog-text;
+                placeholder: "nombre_de_usuario";
+                height: 48px;
+                font-size: 15px;
+                accepted => { AppState.friend-add(self.text); }
+            }
+            Btn {
+                height: 48px;
+                text: "Enviar solicitud";
+                enabled: AppState.dialog-text != "";
+                clicked => { AppState.friend-add(AppState.dialog-text); }
+            }
+        }
+        Rectangle { height: 30px; }
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: Icons.logo;
+                width: 120px;
+                height: 120px;
+                opacity: 0.25;
+            }
+        }
+    }
+    if AppState.home-tab != 3: VerticalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-top: 16px;
+        spacing: 6px;
+        SectionTitle {
+            text: (AppState.home-tab == 0 ? "EN LÍNEA — " + AppState.friends-online.length : AppState.home-tab == 1 ? "TODOS TUS AMIGOS — " + AppState.friends-all.length : "PENDIENTES — " + AppState.friends-pending.length);
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        ListView {
+            vertical-stretch: 1;
+            for f in (AppState.home-tab == 0 ? AppState.friends-online : AppState.home-tab == 1 ? AppState.friends-all : AppState.friends-pending): PersonRow {
+                menu(x, y) => { AppState.open-ctx("user", f.id, x, y); }
+                p: f;
+                avatar-size: 36px;
+                ring: Theme.bg-2;
+                clicked => {
+                    if (f.tag == 0) {
+                        AppState.friend-message(f.id);
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: end;
+                    if f.tag == 0: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: Icons.message;
+                            tip: "Enviar mensaje";
+                            icon-size: 18px;
+                            clicked => { AppState.friend-message(f.id); }
+                        }
+                    }
+                    if f.tag == 0: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: Icons.phone;
+                            tip: "Llamar";
+                            icon-size: 18px;
+                            clicked => { AppState.friend-call(f.id); }
+                        }
+                    }
+                    if f.tag == 1: VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: Icons.check;
+                            tip: "Aceptar";
+                            icon-size: 18px;
+                            tint: Theme.ok;
+                            clicked => { AppState.friend-accept(f.id); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            icon: f.tag == 0 ? Icons.user-x : Icons.x;
+                            tip: f.tag == 0 ? "Eliminar amigo" : "Rechazar";
+                            icon-size: 18px;
+                            danger: true;
+                            clicked => { AppState.friend-remove(f.id); }
+                        }
+                    }
+                }
+            }
+        }
+        if (AppState.home-tab == 0 ? AppState.friends-online.length : AppState.home-tab == 1 ? AppState.friends-all.length : AppState.friends-pending.length) == 0: VerticalLayout {
+            alignment: center;
+            spacing: 12px;
+            vertical-stretch: 1;
+            HorizontalLayout {
+                alignment: center;
+                Image {
+                    source: Icons.logo;
+                    width: 110px;
+                    height: 110px;
+                    opacity: 0.3;
+                }
+            }
+            Text {
+                text: AppState.home-tab == 2 ? "No tienes solicitudes pendientes." : AppState.home-tab == 0 ? "Ninguno de tus amigos está conectado ahora." : "Todavía no tienes amigos aquí. ¡Agrega al primero!";
+                color: Theme.faint;
+                horizontal-alignment: center;
+            }
+            if AppState.home-tab != 2: HorizontalLayout {
+                alignment: center;
+                Btn {
+                    text: "Añadir amigo";
+                    has-icon: true;
+                    icon: Icons.user-plus;
+                    clicked => {
+                        AppState.dialog-text = "";
+                        AppState.home-tab = 3;
+                    }
+                }
+            }
+        }
+    }
+}

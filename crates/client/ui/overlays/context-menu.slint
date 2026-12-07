@@ -1,0 +1,107 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Menú de clic derecho (siempre encima de todo)
+export component ContextMenu inherits Rectangle {
+    if AppState.ctx-open: TouchArea {
+        clicked => { AppState.ctx-open = false; }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                AppState.ctx-open = false;
+            }
+        }
+    }
+    if AppState.ctx-open: Card {
+        x: max(6px, min(AppState.ctx-x, root.width - self.width - 6px));
+        y: max(6px, min(AppState.ctx-y, root.height - self.height - 6px));
+        width: 232px;
+        height: min(cx.preferred-height, root.height - 12px);
+        TouchArea { }
+        Flickable {
+            content-height: cx.preferred-height;
+            cx := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                padding: 6px;
+                spacing: 1px;
+                for it in AppState.ctx-items: VerticalLayout {
+                    if it.kind == 3: Rectangle {
+                        height: 9px;
+                        Rectangle {
+                            height: 1px;
+                            x: 6px;
+                            width: parent.width - 12px;
+                            background: Theme.border;
+                        }
+                    }
+                    if it.kind == 5: Text {
+                        height: 26px;
+                        text: it.label;
+                        color: Theme.faint;
+                        font-size: 11px;
+                        font-weight: 800;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    if it.kind != 3 && it.kind != 5: ci-ta := TouchArea {
+                        height: 32px;
+                        mouse-cursor: pointer;
+                        clicked => { AppState.ctx-pick(it.id); }
+                        Rectangle {
+                            border-radius: 5px;
+                            background: ci-ta.has-hover ? (it.kind == 1 ? Theme.dnd : Theme.accent) : transparent;
+                        }
+                        HorizontalLayout {
+                            padding-left: 9px;
+                            padding-right: 8px;
+                            spacing: 8px;
+                            if it.dot != transparent: VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 10px;
+                                    height: 10px;
+                                    border-radius: 5px;
+                                    background: it.dot;
+                                }
+                            }
+                            Text {
+                                text: it.label;
+                                color: ci-ta.has-hover ? #ffffff : it.kind == 1 ? Theme.dnd : Theme.text;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            if it.kind == 2: VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 16px;
+                                    height: 16px;
+                                    border-radius: 4px;
+                                    border-width: 2px;
+                                    border-color: ci-ta.has-hover ? #ffffff : it.checked ? Theme.accent : Theme.faint;
+                                    background: it.checked ? (ci-ta.has-hover ? #ffffff40 : Theme.accent) : transparent;
+                                    if it.checked: Icon {
+                                        icon: Icons.check;
+                                        size: 12px;
+                                        tint: #ffffff;
+                                    }
+                                }
+                            }
+                            if it.kind == 4: Icon {
+                                icon: Icons.chevron-right;
+                                size: 14px;
+                                tint: ci-ta.has-hover ? #ffffff : Theme.muted;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

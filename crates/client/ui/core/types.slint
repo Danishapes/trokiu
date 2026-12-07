@@ -1,0 +1,168 @@
+// Tipos de datos que van de Rust a la interfaz.
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "../widgets.slint";
+
+export struct GuildItem {
+    id: int,
+    name: string,
+    initial: string,
+    color: color,
+    unread: bool,
+    mentions: int,
+    icon: image,
+    has-icon: bool,
+    // 0 nada · 1 hay gente en un canal de voz · 2 alguien comparte pantalla
+    activity: int,
+}
+
+export struct ChannelItem {
+    id: int,
+    name: string,
+    unread: bool,
+    mentions: int,
+    muted: bool,
+}
+
+export struct VoiceUserItem {
+    id: int,
+    name: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    speaking: bool,
+    muted: bool,
+    deafened: bool,
+    camera: bool,
+    screen: bool,
+    server-mute: bool,
+    server-deaf: bool,
+}
+
+export struct VoiceChannelItem {
+    id: int,
+    name: string,
+    joined: bool,
+    people: [VoiceUserItem],
+}
+
+
+export struct SideItem {
+    // 0 categoría · 1 canal de texto · 2 canal de voz · 3 persona en una sala de voz
+    kind: int,
+    id: int,
+    name: string,
+    collapsed: bool,
+    unread: bool,
+    mentions: int,
+    muted: bool,
+    locked: bool,
+    active: bool,
+    info: string,
+    user: VoiceUserItem,
+}
+
+export struct CtxItem {
+    id: string,
+    label: string,
+    // 0 normal · 1 peligro · 2 casilla · 3 separador · 4 submenú · 5 título · 6 volver
+    kind: int,
+    checked: bool,
+    dot: color,
+}
+
+export struct RoleItem {
+    id: int,
+    name: string,
+    color: color,
+    has-color: bool,
+    // está por debajo de tu rol más alto (lo puedes tocar)
+    editable: bool,
+    count: int,
+    on: bool,
+}
+
+export struct PermItem {
+    index: int,
+    name: string,
+    desc: string,
+    on: bool,
+}
+
+export struct MemberGroup {
+    title: string,
+    people: [PersonItem],
+}
+
+// Emoji para el selector: `key` es el nombre (incluido) o "c:<id>" (del servidor)
+export struct EmojiItem {
+    key: string,
+    name: string,
+    image: image,
+    id: int,
+}
+
+// Sugerencia al escribir @, # o :
+export struct SuggestItem {
+    label: string,
+    detail: string,
+    image: image,
+    has-image: bool,
+    tint: color,
+}
+
+// Resultado del buscador rápido (Ctrl+K): 0 canal · 1 voz · 2 privado · 3 amigo · 4 servidor
+export struct QsItem {
+    label: string,
+    detail: string,
+    kind: int,
+}
+
+// Persona para elegir (crear grupo)
+export struct PickItem {
+    id: int,
+    name: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    on: bool,
+}
+
+// Dónde reenviar un mensaje
+export struct FwdItem {
+    id: int,
+    label: string,
+    detail: string,
+    dm: bool,
+}
+export struct Tile {
+    user-id: int,
+    name: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    speaking: bool,
+    muted: bool,
+    frame: image,
+    has-frame: bool,
+    screen: bool,
+    mine: bool,
+    // pantalla de otro que todavía no elegiste ver
+    live: bool,
+}
+
+// v0.9.2: una persona en la llamada de un privado o grupo
+export struct CallPerson {
+    id: int,
+    name: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    speaking: bool,
+    muted: bool,
+    deafened: bool,
+    // todavía no entra (le está sonando)
+    waiting: bool,
+}

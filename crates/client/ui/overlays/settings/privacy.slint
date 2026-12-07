@@ -1,0 +1,45 @@
+// Datos y privacidad: quién te escribe, quién te agrega y qué ven de ti.
+import { Theme, Icons } from "../../theme.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSwitch, SetChoice, SetSep, SetHead, SetNote } from "common.slint";
+
+export component SettingsPrivacy inherits VerticalLayout {
+    spacing: 18px;
+    SetHead {
+        text: "Mensajes privados";
+    }
+    SetSwitch {
+        title: "Permitir mensajes privados de miembros de tus servidores";
+        desc: "Si lo apagas, solo tus amigos pueden escribirte por privado. Los chats que ya tienes abiertos siguen igual para tus amigos.";
+        on: Prefs.dm-servers;
+        toggled(v) => { Prefs.set-privacy(v, Prefs.friend-req); }
+    }
+    SetSep { }
+    SetHead {
+        text: "¿Quién puede mandarte solicitudes de amistad?";
+    }
+    SetChoice {
+        options: [
+            { t: "Todo el mundo", d: "Cualquiera que sepa tu nombre de usuario." },
+            { t: "Solo miembros de mis servidores", d: "Gente con la que compartes al menos un servidor." },
+            { t: "Nadie", d: "No te llegan solicitudes nuevas. Tú sí puedes mandar." },
+        ];
+        selected: Prefs.friend-req;
+        picked(i) => { Prefs.set-privacy(Prefs.dm-servers, i); }
+    }
+    SetSep { }
+    SetHead {
+        text: "Actividad";
+    }
+    SetSwitch {
+        title: "Mostrar a qué estoy jugando";
+        desc: "Tus amigos ven \"Jugando a …\" (Steam, Epic, juegos conocidos y los que agregues en Juegos registrados). Si lo apagas, no se manda nada.";
+        on: AppState.share-activity;
+        toggled(v) => { AppState.set-share-activity(v); }
+    }
+    SetNote {
+        icon: Icons.lock;
+        text: "Trokiu no vende ni analiza tus datos: tus mensajes viven en tu servidor y nada más. Esto se guarda en tu cuenta y vale en todos tus dispositivos.";
+    }
+}

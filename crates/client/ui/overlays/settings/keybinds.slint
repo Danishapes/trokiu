@@ -1,0 +1,153 @@
+// Atajos de teclado globales: funcionan aunque Trokiu esté detrás (en un juego, por ejemplo).
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, IconButton, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetSep, SetHead, SetNote } from "common.slint";
+
+/// Una fila: qué hace y la combinación (clic para grabar otra).
+component KeyRow inherits HorizontalLayout {
+    in property <int> which;
+    in property <string> title;
+    in property <string> desc;
+    in property <string> combo;
+    property <bool> capturing: Prefs.key-capturing == root.which;
+    spacing: 12px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-weight: 700;
+        }
+        Text {
+            text: root.desc;
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+    cap := FocusScope {
+        width: 200px;
+        height: 40px;
+        key-pressed(e) => {
+            if (!root.capturing) {
+                return reject;
+            }
+            // Ctrl, Shift y Alt solos no cuentan: se espera la tecla de verdad
+            if (e.text == Key.Control || e.text == Key.Shift || e.text == Key.Alt || e.text == Key.Meta || e.text == Key.ControlR || e.text == Key.ShiftR || e.text == Key.AltGr) {
+                return accept;
+            }
+            Prefs.key-captured(root.which, e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt);
+            return accept;
+        }
+        Rectangle {
+            border-radius: 8px;
+            background: root.capturing ? Theme.accent.with-alpha(0.22) : Theme.bg-3;
+            border-width: 1px;
+            border-color: root.capturing ? Theme.accent : Theme.border;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 8px;
+                Icon {
+                    icon: Icons.keyboard;
+                    size: 16px;
+                    tint: Theme.muted;
+                }
+                Text {
+                    text: root.capturing ? "Pulsa la combinación…" : root.combo;
+                    color: root.combo == "Sin asignar" && !root.capturing ? Theme.faint : Theme.text;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Prefs.key-capturing = root.which;
+                    cap.focus();
+                }
+                pointer-event(e) => {
+                    if (root.capturing && e.kind == PointerEventKind.down) {
+                        if (e.button == PointerEventButton.back) {
+                            Prefs.key-captured(root.which, "mouse4", false, false, false);
+                        } else if (e.button == PointerEventButton.forward) {
+                            Prefs.key-captured(root.which, "mouse5", false, false, false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.x;
+            tip: "Quitar el atajo";
+            clicked => { Prefs.key-clear(root.which); }
+        }
+    }
+}
+
+export component SettingsKeys inherits VerticalLayout {
+    spacing: 18px;
+    SetNote {
+        icon: Icons.keyboard;
+        text: "Estos atajos funcionan en todo Windows, aunque estés dentro de un juego. Haz clic en el recuadro y pulsa la combinación (por ejemplo Ctrl+Shift+M). Esc cancela.";
+    }
+    KeyRow {
+        which: 0;
+        title: "Silenciar / activar micrófono";
+        desc: "Cambia tu micrófono en la llamada en la que estés.";
+        combo: Prefs.key-mute;
+    }
+    SetSep { }
+    KeyRow {
+        which: 1;
+        title: "Ensordecer / volver a oír";
+        desc: "Dejas de oír a todos y te silencia el micrófono.";
+        combo: Prefs.key-deafen;
+    }
+    SetSep { }
+    KeyRow {
+        which: 2;
+        title: "Modo streamer";
+        desc: "Lo enciende o lo apaga al momento.";
+        combo: Prefs.key-streamer;
+    }
+    SetSep { }
+    SetHead {
+        text: "Otros atajos";
+    }
+    for k in [
+        { c: "Ctrl+K", d: "Buscador rápido de canales, privados y amigos" },
+        { c: "Ctrl+V", d: "Pegar una imagen o archivo en el chat" },
+        { c: "Esc", d: "Cerrar Ajustes y ventanas" },
+        { c: "Tecla para hablar", d: "Se elige en Voz y video → Modo de entrada" },
+    ]: HorizontalLayout {
+        spacing: 12px;
+        Rectangle {
+            width: 150px;
+            height: 30px;
+            border-radius: 6px;
+            background: Theme.bg-3;
+            Text {
+                text: k.c;
+                color: Theme.text;
+                font-weight: 700;
+                font-size: 13px;
+            }
+        }
+        Text {
+            text: k.d;
+            color: Theme.muted;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}

@@ -1,0 +1,65 @@
+// Sistema: arrancar con Windows, quedarse junto al reloj y archivos recibidos.
+import { Theme, Icons } from "../../theme.slint";
+import { Btn, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { SetSwitch, SetSep, SetHead } from "common.slint";
+
+export component SettingsSystem inherits VerticalLayout {
+    spacing: 18px;
+    SetHead {
+        text: "Windows";
+    }
+    SetSwitch {
+        title: "Abrir Trokiu al iniciar Windows";
+        desc: "Viene encendido: Trokiu se abre solo al prender la PC.";
+        on: AppState.autostart;
+        toggled(v) => { AppState.set-autostart(v); }
+    }
+    SetSwitch {
+        title: "Iniciar minimizado";
+        desc: "Al prender la PC, Trokiu arranca escondido junto al reloj en vez de abrir la ventana.";
+        on: AppState.start-minimized;
+        enabled: AppState.autostart;
+        toggled(v) => { AppState.set-start-minimized(v); }
+    }
+    SetSwitch {
+        title: "Al cerrar, seguir junto al reloj";
+        desc: "La X esconde Trokiu junto al reloj de Windows y te siguen llegando los mensajes y llamadas. Para salir del todo: clic derecho en su ícono → Salir.";
+        on: AppState.close-to-tray;
+        toggled(v) => { AppState.set-close-to-tray(v); }
+    }
+    SetSep { }
+    SetHead {
+        text: "Archivos recibidos";
+    }
+    SetSwitch {
+        title: "Guardar lo que me envían";
+        desc: "Los archivos de hasta 25 MB se guardan solos en Documentos\\Trokiu.";
+        on: AppState.autosave;
+        toggled(v) => { AppState.set-autosave(v); }
+    }
+    Text {
+        text: "Ocupan " + AppState.folder-size + " en tu PC. En el servidor duran 30 días (o 3 si pasan de 25 MB); lo que ya está aquí te queda aunque se borre allá.";
+        color: Theme.muted;
+        wrap: word-wrap;
+        font-size: 13px;
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Btn {
+            kind: 1;
+            has-icon: true;
+            icon: Icons.folder;
+            text: "Abrir carpeta";
+            clicked => { AppState.open-folder(); }
+        }
+        Btn {
+            kind: 2;
+            has-icon: true;
+            icon: Icons.trash;
+            text: "Vaciar carpeta";
+            clicked => { AppState.clear-folder(); }
+        }
+    }
+}

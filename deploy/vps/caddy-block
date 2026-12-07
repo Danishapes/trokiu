@@ -1,0 +1,6 @@
+# Trokiu (chat en Rust): servidor en 127.0.0.1:8720. install.sh cambia DOMINIO por $TROKIU_DOMAIN.
+DOMINIO {
+	@stats path /stats
+	respond @stats 404
+	reverse_proxy 127.0.0.1:8720
+}

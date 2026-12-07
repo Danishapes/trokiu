@@ -1,0 +1,224 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component GuildRoles inherits HorizontalLayout {
+    vertical-stretch: 1;
+    spacing: 16px;
+    VerticalLayout {
+        width: 230px;
+        spacing: 8px;
+        Btn {
+            text: "Crear rol";
+            icon: Icons.plus;
+            has-icon: true;
+            clicked => { AppState.gs-create-role(); }
+        }
+        Text {
+            text: "Los de arriba mandan sobre los de abajo.";
+            color: Theme.faint;
+            font-size: 11px;
+            wrap: word-wrap;
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: rl.preferred-height;
+            rl := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 2px;
+                for r in AppState.gs-roles: rr-ta := TouchArea {
+                    height: 36px;
+                    mouse-cursor: pointer;
+                    clicked => { AppState.gs-select-role(r.id); }
+                    Rectangle {
+                        border-radius: 6px;
+                        background: AppState.gs-role == r.id ? Theme.active : rr-ta.has-hover ? Theme.hover : transparent;
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 4px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 12px;
+                                height: 12px;
+                                border-radius: 6px;
+                                background: r.has-color ? r.color : Theme.muted;
+                            }
+                        }
+                        Text {
+                            text: r.name;
+                            color: Theme.text;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        if r.count >= 0: Text {
+                            text: r.count;
+                            color: Theme.faint;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        if r.id > 0 && r.editable && rr-ta.has-hover: IconButton {
+                            width: 22px;
+                            height: 22px;
+                            icon: Icons.arrow-up;
+                            icon-size: 14px;
+                            clicked => { AppState.gs-move-role(r.id, true); }
+                        }
+                        if r.id > 0 && r.editable && rr-ta.has-hover: IconButton {
+                            width: 22px;
+                            height: 22px;
+                            icon: Icons.arrow-down;
+                            icon-size: 14px;
+                            clicked => { AppState.gs-move-role(r.id, false); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Rectangle {
+        width: 1px;
+        background: Theme.border;
+    }
+    if AppState.gs-role < 0: Text {
+        horizontal-stretch: 1;
+        text: "Elige un rol para editarlo, o crea uno nuevo.";
+        color: Theme.faint;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if AppState.gs-role >= 0: VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 10px;
+        if !AppState.gs-role-editable: Text {
+            text: "Este rol está a tu nivel o más arriba: no lo puedes cambiar.";
+            color: Theme.idle;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        if !AppState.gs-role-everyone: SectionTitle {
+            text: "NOMBRE DEL ROL";
+        }
+        if !AppState.gs-role-everyone: Input {
+            text <=> AppState.gs-role-name;
+            placeholder: "Nombre del rol";
+        }
+        if !AppState.gs-role-everyone: SectionTitle {
+            text: "COLOR";
+        }
+        if !AppState.gs-role-everyone: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for c[ci] in [#99aab5, #1abc9c, #2ecc71, #3498db, #9b59b6, #e91e63, #f1c40f, #e67e22, #e74c3c, #95a5a6, #607d8b, #ff7a59]: Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                background: c;
+                border-width: AppState.gs-role-has-color && AppState.gs-role-color == c ? 3px : 0px;
+                border-color: #ffffff;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        // el gris es "sin color"
+                        AppState.gs-role-has-color = ci != 0;
+                        AppState.gs-role-color = c;
+                    }
+                }
+            }
+        }
+        if !AppState.gs-role-everyone: HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "Mostrar aparte en la lista de miembros";
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Switch {
+                on <=> AppState.gs-role-hoist;
+            }
+        }
+        SectionTitle {
+            text: AppState.gs-role-everyone ? "PERMISOS DE TODOS (@everyone)" : "PERMISOS";
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-height: pl.preferred-height;
+            pl := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 2px;
+                for p in AppState.gs-perms: pr-ta := TouchArea {
+                    height: 46px;
+                    mouse-cursor: AppState.gs-role-editable ? pointer : default;
+                    clicked => {
+                        if (AppState.gs-role-editable) {
+                            AppState.gs-toggle-perm(p.index);
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 6px;
+                        background: pr-ta.has-hover ? Theme.hover : transparent;
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: p.name;
+                                color: Theme.text;
+                                font-weight: 600;
+                            }
+                            Text {
+                                text: p.desc;
+                                color: Theme.faint;
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 40px;
+                                height: 22px;
+                                border-radius: 11px;
+                                background: p.on ? Theme.ok : Theme.bg-3;
+                                Rectangle {
+                                    x: p.on ? parent.width - self.width - 3px : 3px;
+                                    width: 16px;
+                                    height: 16px;
+                                    border-radius: 8px;
+                                    background: #ffffff;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if AppState.gs-role-editable: HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            if !AppState.gs-role-everyone: Btn {
+                text: "Borrar rol";
+                kind: 2;
+                clicked => { AppState.gs-delete-role(); }
+            }
+            Btn {
+                text: "Guardar cambios";
+                clicked => { AppState.gs-save-role(); }
+            }
+        }
+    }
+}

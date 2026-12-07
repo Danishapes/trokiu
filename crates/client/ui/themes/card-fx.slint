@@ -1,0 +1,217 @@
+// Tarjeta de perfil según el tema (v0.9.7): efectos sobre el banner, el marco
+// de la tarjeta y lo que va debajo del nombre.
+import { Theme } from "../theme.slint";
+import { Fx } from "../core/fx.slint";
+import { Ecg, Vitals, BloodSplat } from "pandemia.slint";
+import { Rarity } from "tormenta.slint";
+
+/// Rareza según los días en Trokiu: común, poco común, raro, épico, legendario.
+export global CardRank {
+    public pure function rarity(days: int) -> int {
+        return days < 1 ? 0 : days < 3 ? 1 : days < 7 ? 2 : days < 30 ? 3 : 4;
+    }
+    /// Nivel de experiencia: uno por día.
+    public pure function level(days: int) -> int {
+        return days + 1;
+    }
+}
+
+/// Encima del banner.
+export component CardBannerFx inherits Rectangle {
+    in property <int> days;
+    in property <int> user-id;
+    clip: true;
+    // Pandemia: monitor viejo y expediente
+    if Theme.deco == 3: Rectangle {
+        for k in 30: Rectangle {
+            x: 0;
+            y: k * 4px;
+            width: root.width;
+            height: 1px;
+            background: #000000;
+            opacity: 0.22;
+        }
+        Rectangle {
+            background: @radial-gradient(circle, #00000000 35%, #6a000a90 100%);
+        }
+        Text {
+            x: root.width - self.width - 10px;
+            y: root.height - self.height - 6px;
+            text: "EXPEDIENTE Nº " + (1000 + mod(root.user-id * 7919, 9000));
+            font-family: "Special Elite";
+            font-size: 11px;
+            color: #f2e6d8;
+        }
+    }
+    // Tormenta: brillo del color de su rareza abajo y la etiqueta
+    if Theme.deco == 4: Rectangle {
+        Rectangle {
+            background: @linear-gradient(180deg, #00000000 40%, Rarity.tint(CardRank.rarity(root.days)).with-alpha(0.55) 100%);
+        }
+        Rectangle {
+            x: 10px;
+            y: 10px;
+            width: tag.preferred-width + 16px;
+            height: 22px;
+            border-radius: 11px;
+            background: Rarity.tint(CardRank.rarity(root.days));
+            drop-shadow-color: Rarity.tint(CardRank.rarity(root.days));
+            drop-shadow-blur: 10px;
+            tag := Text {
+                text: Rarity.label(CardRank.rarity(root.days));
+                font-family: "Luckiest Guy";
+                font-size: 12px;
+                color: #1a1033;
+            }
+        }
+    }
+    // Neón tropical: líneas de atardecer abajo
+    if Theme.deco == 2: Rectangle {
+        for k in 4: Rectangle {
+            x: 0;
+            y: root.height - 18px + k * 4px;
+            width: root.width;
+            height: 1px + k * 0.5px;
+            background: #ff4fae;
+            opacity: 0.25 + k * 0.12;
+        }
+    }
+}
+
+/// Marco de la tarjeta (va encima de todo; no tapa los clics).
+export component CardFrame inherits Rectangle {
+    in property <int> days;
+    // Pandemia: borde rojo que late y una mancha en la esquina
+    if Theme.deco == 3: Rectangle {
+        border-radius: Theme.r(14px);
+        border-width: 2px;
+        border-color: #9a0a14.with-alpha(0.55 + (Fx.wave(1.2, 0) + 1) * 0.2);
+        BloodSplat {
+            kind: 1;
+            x: root.width - 95px;
+            y: 70px;
+            width: 130px;
+            height: 130px;
+            opacity: 0.7;
+        }
+    }
+    // Bloques: marco de cuadritos con relieve
+    if Theme.deco == 1: Rectangle {
+        border-width: 3px;
+        border-color: #1f1710;
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            width: parent.width - 6px;
+            height: 3px;
+            background: #8a7254;
+        }
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            width: 3px;
+            height: parent.height - 6px;
+            background: #8a7254;
+        }
+        Rectangle {
+            x: 3px;
+            y: parent.height - 6px;
+            width: parent.width - 6px;
+            height: 3px;
+            background: #2e2318;
+        }
+        Rectangle {
+            x: parent.width - 6px;
+            y: 3px;
+            width: 3px;
+            height: parent.height - 6px;
+            background: #2e2318;
+        }
+    }
+    // Neón tropical: borde que pasa de rosa a celeste y brilla
+    if Theme.deco == 2: Rectangle {
+        property <color> c: #ff4fae.mix(#39e6ff, (Fx.wave(6, 0) + 1) / 2);
+        border-radius: Theme.r(14px);
+        border-width: 2px;
+        border-color: self.c;
+        drop-shadow-color: self.c;
+        drop-shadow-blur: 14px;
+    }
+    // Tormenta: borde del color de la rareza y un brillo que la cruza
+    if Theme.deco == 4: Rectangle {
+        border-radius: Theme.r(14px);
+        border-width: 3px;
+        border-color: Rarity.tint(CardRank.rarity(root.days));
+        clip: true;
+        Rectangle {
+            x: (Fx.cycle(4, 0) * 2 - 0.5) * root.width;
+            y: 0;
+            width: 70px;
+            height: root.height;
+            background: @linear-gradient(90deg, #ffffff00 0%, #ffffff30 50%, #ffffff00 100%);
+        }
+    }
+}
+
+/// Debajo del nombre.
+export component CardStats inherits VerticalLayout {
+    in property <int> status;
+    in property <int> days;
+    spacing: 4px;
+    // Pandemia: signos vitales
+    if Theme.deco == 3: HorizontalLayout {
+        spacing: 8px;
+        Ecg {
+            width: 110px;
+            height: 20px;
+            tint: Vitals.tint(root.status);
+            speed: Vitals.speed(root.status);
+        }
+        Text {
+            text: Vitals.label(root.status);
+            color: Vitals.tint(root.status);
+            font-family: "Special Elite";
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+    // Bloques: nivel y barra de experiencia
+    if Theme.deco == 1: HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: "Nivel " + CardRank.level(root.days);
+            color: #8fe066;
+            font-family: "VT323";
+            font-size: 20px;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 6px;
+                background: #20300f;
+                border-width: 1px;
+                border-color: #0e1607;
+                Rectangle {
+                    x: 1px;
+                    width: (parent.width - 2px) * (0.15 + Fx.cycle(30, 0) * 0.8);
+                    background: #7fe03a;
+                }
+            }
+        }
+    }
+    // Neón tropical: letrero de neón
+    if Theme.deco == 2: Text {
+        text: "Vecino de Trokiu Beach";
+        color: #ff8fd0;
+        font-family: "Pacifico";
+        font-size: 15px;
+    }
+    // Tormenta: la rareza en letras
+    if Theme.deco == 4: Text {
+        text: "★ " + Rarity.label(CardRank.rarity(root.days));
+        color: Rarity.tint(CardRank.rarity(root.days));
+        font-family: "Luckiest Guy";
+        font-size: 15px;
+    }
+}

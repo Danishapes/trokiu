@@ -1,0 +1,90 @@
+// Novedades: lo que trajo cada versión, de la más nueva a la más vieja.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon } from "../../widgets.slint";
+import { Extras, NewsItem } from "../../core/extras.slint";
+
+/// Los puntos de una versión (también los usa la hoja que sale al actualizar).
+export component NewsPoints inherits VerticalLayout {
+    in property <[string]> items;
+    spacing: 8px;
+    for it in root.items: HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            padding-top: 6px;
+            alignment: start;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                border-radius: 4px;
+                background: Theme.accent;
+            }
+        }
+        Text {
+            text: it;
+            color: Theme.text;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+component ReleaseCard inherits Rectangle {
+    in property <NewsItem> n;
+    in property <bool> newest;
+    border-radius: 12px;
+    background: Theme.bg-1;
+    border-width: 1px;
+    border-color: root.newest ? Theme.accent.with-alpha(0.6) : Theme.border;
+    height: lay.preferred-height;
+    lay := VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "Versión " + root.n.version;
+                color: Theme.text;
+                font-size: 17px;
+                font-weight: 800;
+                vertical-alignment: center;
+            }
+            if root.newest: Rectangle {
+                width: tag.preferred-width + 14px;
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.accent-grad;
+                tag := Text {
+                    text: "LA TUYA";
+                    color: #ffffff;
+                    font-size: 10px;
+                    font-weight: 800;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: root.n.date;
+                color: Theme.faint;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.n.title;
+            color: Theme.muted;
+            font-weight: 700;
+        }
+        NewsPoints {
+            items: root.n.items;
+        }
+    }
+}
+
+export component SettingsNews inherits VerticalLayout {
+    spacing: 14px;
+    for n[i] in Extras.news: ReleaseCard {
+        n: n;
+        newest: i == 0;
+    }
+}

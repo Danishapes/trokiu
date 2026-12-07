@@ -1,0 +1,72 @@
+// Aviso de llamada dentro del chat: "Nico inició una llamada que duró 5 minutos",
+// "Llamada perdida de Nico" o "Nico inició una llamada" (con botón para unirse).
+import { Theme, Icons } from "../theme.slint";
+import { MsgItem } from "items.slint";
+import { Icon, Btn } from "basic.slint";
+
+export component CallNote inherits TouchArea {
+    in property <MsgItem> m;
+    callback join();
+    callback menu(length, length);
+    height: line.preferred-height;
+    pointer-event(e) => {
+        if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+            root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+        }
+    }
+    Rectangle {
+        background: root.has-hover ? #ffffff07 : transparent;
+    }
+    line := HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 60px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 14px;
+        // ícono del teléfono (rojo si fue perdida)
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.m.call-missed ? #f0475b26 : #3ecf8e22;
+                Icon {
+                    icon: root.m.call-missed ? Icons.phone-off : Icons.phone;
+                    size: 16px;
+                    tint: root.m.call-missed ? Theme.dnd : Theme.ok;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.m.call-text;
+                    color: root.m.call-missed ? Theme.text : Theme.muted;
+                    font-size: 14px;
+                    font-weight: root.m.call-missed ? 700 : 400;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: root.m.time;
+                    color: Theme.faint;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if root.m.call-live: VerticalLayout {
+            alignment: center;
+            Btn {
+                kind: 3;
+                text: "Unirse";
+                clicked => { root.join(); }
+            }
+        }
+    }
+}

@@ -1,0 +1,85 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Reenviar un mensaje
+export component ForwardDialog inherits Rectangle {
+    if AppState.fwd-open: Scrim {
+        dismiss => { AppState.fwd-open = false; }
+    }
+    if AppState.fwd-open: Card {
+        width: 440px;
+        height: min(520px, root.height - 60px);
+        TouchArea { }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            Text {
+                text: "Reenviar mensaje";
+                color: Theme.text;
+                font-size: 19px;
+                font-weight: 800;
+            }
+            Input {
+                text <=> AppState.fwd-query;
+                placeholder: "Buscar canal o persona";
+                edited => { AppState.fwd-search(self.text); }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: fl.preferred-height;
+                fl := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 2px;
+                    for f[i] in AppState.fwd-items: fw-ta := TouchArea {
+                        height: 40px;
+                        mouse-cursor: pointer;
+                        clicked => { AppState.fwd-pick(i); }
+                        Rectangle {
+                            border-radius: 6px;
+                            background: fw-ta.has-hover ? Theme.hover : transparent;
+                        }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            Icon {
+                                icon: f.dm ? Icons.message : Icons.hash;
+                                size: 18px;
+                                tint: Theme.faint;
+                            }
+                            Text {
+                                text: f.label;
+                                color: Theme.text;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: f.detail;
+                                color: Theme.faint;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                horizontal-alignment: right;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Btn {
+                    text: "Cancelar";
+                    kind: 1;
+                    clicked => { AppState.fwd-open = false; }
+                }
+            }
+        }
+    }
+}

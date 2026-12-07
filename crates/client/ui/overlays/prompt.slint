@@ -1,0 +1,54 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Pregunta con un campo de texto
+export component PromptDialog inherits Rectangle {
+    if AppState.prompt-open: Scrim {
+        dismiss => { AppState.prompt-open = false; }
+    }
+    if AppState.prompt-open: Card {
+        width: 420px;
+        height: pr.preferred-height;
+        TouchArea { }
+        pr := VerticalLayout {
+            padding: 22px;
+            spacing: 12px;
+            Text {
+                text: AppState.prompt-title;
+                color: Theme.text;
+                font-size: 19px;
+                font-weight: 800;
+                wrap: word-wrap;
+            }
+            if AppState.prompt-desc != "": Text {
+                text: AppState.prompt-desc;
+                color: Theme.muted;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            if AppState.prompt-input: Input {
+                text <=> AppState.prompt-value;
+                placeholder: AppState.prompt-placeholder;
+                accepted => { AppState.prompt-submit(AppState.prompt-value); }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Btn {
+                    text: "Cancelar";
+                    kind: 1;
+                    clicked => { AppState.prompt-open = false; }
+                }
+                Btn {
+                    text: AppState.prompt-ok;
+                    kind: AppState.prompt-danger ? 2 : 0;
+                    clicked => { AppState.prompt-submit(AppState.prompt-value); }
+                }
+            }
+        }
+    }
+}

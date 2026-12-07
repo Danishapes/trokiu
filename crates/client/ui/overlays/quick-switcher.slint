@@ -1,0 +1,76 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Buscador rápido (Ctrl+K)
+export component QuickSwitcher inherits Rectangle {
+    if AppState.qs-open: Scrim {
+        dismiss => { AppState.qs-open = false; }
+    }
+    if AppState.qs-open: Card {
+        y: 90px;
+        width: 560px;
+        height: qsl.preferred-height;
+        TouchArea { }
+        qsl := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: "¿A dónde quieres ir?";
+                color: Theme.text;
+                font-size: 18px;
+                font-weight: 800;
+            }
+            qs-in := Input {
+                text <=> AppState.qs-query;
+                placeholder: "Canal, servidor, amigo o privado";
+                edited => { AppState.qs-search(self.text); }
+                accepted => { AppState.qs-pick(0); }
+            }
+            for q[i] in AppState.qs-items: qs-ta := TouchArea {
+                height: 38px;
+                mouse-cursor: pointer;
+                clicked => { AppState.qs-pick(i); }
+                Rectangle {
+                    border-radius: 6px;
+                    background: qs-ta.has-hover || i == 0 ? Theme.hover : transparent;
+                }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 10px;
+                    Icon {
+                        icon: q.kind == 0 ? Icons.hash : q.kind == 1 ? Icons.volume : q.kind == 2 ? Icons.message : q.kind == 3 ? Icons.users : Icons.grid;
+                        size: 18px;
+                        tint: Theme.faint;
+                    }
+                    Text {
+                        text: q.label;
+                        color: Theme.text;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: q.detail;
+                        color: Theme.faint;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        horizontal-alignment: right;
+                        overflow: elide;
+                    }
+                }
+            }
+            Text {
+                text: "Enter abre el primero · Ctrl+K o clic afuera para cerrar";
+                color: Theme.faint;
+                font-size: 11px;
+            }
+        }
+        init => { qs-in.focus-input(); }
+    }
+}

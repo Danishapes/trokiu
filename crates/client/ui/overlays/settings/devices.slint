@@ -1,0 +1,112 @@
+// Dispositivos: dónde tienes la sesión abierta, con botón para cerrarla.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, Btn, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Prefs, SessionItem } from "../../core/prefs.slint";
+import { SetSep, SetHead } from "common.slint";
+
+component DeviceRow inherits Rectangle {
+    in property <SessionItem> s;
+    callback revoke();
+    height: 64px;
+    border-radius: 10px;
+    background: Theme.bg-1;
+    border-width: 1px;
+    border-color: Theme.border;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                background: root.s.current ? Theme.accent.with-alpha(0.18) : Theme.bg-3;
+                Icon {
+                    icon: Icons.laptop;
+                    size: 20px;
+                    tint: root.s.current ? Theme.accent : Theme.muted;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.s.device;
+                color: Theme.text;
+                font-weight: 700;
+                overflow: elide;
+            }
+            Text {
+                text: root.s.when;
+                color: root.s.current ? Theme.ok : Theme.faint;
+                font-size: 12px;
+            }
+        }
+        if !root.s.current: VerticalLayout {
+            alignment: center;
+            Btn {
+                kind: 2;
+                text: "Cerrar sesión";
+                clicked => { root.revoke(); }
+            }
+        }
+    }
+}
+
+export component SettingsDevices inherits VerticalLayout {
+    spacing: 14px;
+    Text {
+        text: "Estos son los dispositivos donde tu cuenta tiene la sesión abierta. Si ves uno que no reconoces, ciérralo y cambia tu contraseña.";
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+    SectionTitle {
+        text: "ESTE DISPOSITIVO";
+    }
+    for s in Prefs.sessions: VerticalLayout {
+        if s.current: DeviceRow {
+            s: s;
+        }
+    }
+    SectionTitle {
+        text: "OTROS DISPOSITIVOS";
+    }
+    for s in Prefs.sessions: VerticalLayout {
+        if !s.current: DeviceRow {
+            s: s;
+            revoke => { Prefs.revoke-session(s.id); }
+        }
+    }
+    if Prefs.sessions.length <= 1: Text {
+        text: "No hay más dispositivos con tu sesión abierta.";
+        color: Theme.faint;
+        font-size: 13px;
+    }
+    SetSep { }
+    SetHead {
+        text: "Cerrar sesión en todos los demás";
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: "Cierra todas las sesiones menos esta. Útil si dejaste la cuenta abierta en otro PC.";
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        Btn {
+            kind: 2;
+            text: "Cerrar las demás";
+            clicked => {
+                AppState.logout-others();
+                Prefs.ask-sessions();
+            }
+        }
+    }
+}

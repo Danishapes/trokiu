@@ -1,0 +1,168 @@
+// Tema Pandemia (estilo terror de supervivencia), v0.9.7: laboratorio a oscuras,
+// sangre, monitor de signos vitales y un zombi que pasa de vez en cuando.
+// Todos los dibujos son propios (ui/art).
+import { Theme } from "../theme.slint";
+import { Fx } from "../core/fx.slint";
+
+/// Mancha de sangre (tres formas).
+export component BloodSplat inherits Image {
+    in property <int> kind: 0;
+    source: root.kind == 0 ? @image-url("../art/splat-a.svg") : root.kind == 1 ? @image-url("../art/splat-b.svg") : @image-url("../art/splat-c.svg");
+    colorize: #6a0610;
+    image-fit: contain;
+}
+
+/// Línea de latido que avanza. Más rápida = más peligro.
+export component Ecg inherits Rectangle {
+    in property <color> tint: #3fd46a;
+    in property <float> speed: 1.0;
+    clip: true;
+    for k in 8: Image {
+        source: @image-url("../art/ecg.svg");
+        colorize: root.tint;
+        y: 0;
+        height: root.height;
+        width: root.height * 4;
+        x: (k - Fx.cycle(1.4 / max(root.speed, 0.2), 0)) * self.width;
+    }
+    // brillo del punto que va dibujando la línea
+    Rectangle {
+        x: root.width - 3px;
+        y: root.height / 2 - 2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.tint;
+        drop-shadow-color: root.tint;
+        drop-shadow-blur: 6px;
+    }
+}
+
+/// Estado como en un monitor: verde bien, amarillo cuidado, rojo peligro.
+/// `status`: 0 en línea · 1 ausente · 2 no molestar · 3 invisible
+export global Vitals {
+    public pure function tint(status: int) -> color {
+        return status == 0 ? #3fd46a : status == 1 ? #e8c53a : status == 2 ? #e8303c : #6b6b6b;
+    }
+    public pure function label(status: int) -> string {
+        return status == 0 ? "BIEN" : status == 1 ? "CUIDADO" : status == 2 ? "PELIGRO" : "SIN SEÑAL";
+    }
+    public pure function speed(status: int) -> float {
+        return status == 0 ? 1.0 : status == 1 ? 1.5 : status == 2 ? 2.4 : 0.3;
+    }
+}
+
+/// Un goteo de sangre desde arriba: crece despacio y suelta una gota que cae.
+component Drip inherits Rectangle {
+    in property <float> phase;
+    in property <length> base: 20px;
+    in property <length> fall-to: 400px;
+    property <float> c: Fx.cycle(11, root.phase);
+    width: 6px;
+    height: root.fall-to;
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.base + min(root.c, 0.8) * 30px;
+        border-bottom-left-radius: root.width / 2;
+        border-bottom-right-radius: root.width / 2;
+        background: @linear-gradient(180deg, #8e0812 0%, #b0101c 85%, #b0101c 100%);
+    }
+    // la gota, cuando el goteo ya es largo
+    if root.c > 0.8: Rectangle {
+        x: 0.5px;
+        y: root.base + 24px + (root.c - 0.8) / 0.2 * root.fall-to;
+        width: 5px;
+        height: 8px;
+        border-radius: 3px;
+        background: #b0101c;
+        opacity: 1 - (root.c - 0.8) / 0.2;
+    }
+}
+
+/// El zombi: dos poses que se alternan mientras camina, con ojos rojos.
+component Zombie inherits Rectangle {
+    width: 64px;
+    height: 100px;
+    property <bool> step: Fx.blink(0.9, 0.45, 0);
+    Image {
+        source: root.step ? @image-url("../art/zombie-a.svg") : @image-url("../art/zombie-b.svg");
+        colorize: #050303;
+        width: root.width;
+        height: root.height;
+    }
+    // ojo que brilla
+    Rectangle {
+        x: root.step ? 45px : 46px;
+        y: 12px;
+        width: 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #ff2a2a;
+        drop-shadow-color: #ff0000;
+        drop-shadow-blur: 5px;
+        opacity: Fx.blink(4, 0.2, 0.5) ? 0.2 : 1;
+    }
+}
+
+export component PandemicDeco inherits Rectangle {
+    // Manchas de sangre fijas (en las esquinas, sin tapar los mensajes)
+    BloodSplat {
+        kind: 0;
+        x: -70px;
+        y: 40px;
+        width: 260px;
+        height: 260px;
+        opacity: 0.55;
+    }
+    BloodSplat {
+        kind: 1;
+        x: root.width - 250px;
+        y: root.height - 330px;
+        width: 340px;
+        height: 340px;
+        opacity: 0.45;
+    }
+    BloodSplat {
+        kind: 2;
+        x: root.width * 0.55;
+        y: 70px;
+        width: 220px;
+        height: 132px;
+        opacity: 0.35;
+    }
+    // Viñeta roja
+    Rectangle {
+        background: @radial-gradient(circle, #00000000 40%, #9a000c78 100%);
+    }
+    // Líneas de monitor viejo
+    for k in 320: Rectangle {
+        x: 0;
+        y: k * 4px;
+        width: root.width;
+        height: 1px;
+        background: #000000;
+        opacity: 0.18;
+    }
+    // Goteos desde arriba (crecen y sueltan una gota)
+    for i in 16: Drip {
+        x: root.width * mod(i * 47 + 5, 100) / 100;
+        y: 0;
+        phase: mod(i * 37, 100) / 100;
+        base: 14px + mod(i * 31, 7) * 9px;
+        fall-to: root.height * 0.7;
+    }
+    // Un zombi cruza por abajo cada 80 s (tarda 28 s)
+    property <float> walk: Fx.cycle(80, 0.62) * 80 / 28;
+    if root.walk < 1: Zombie {
+        x: -80px + root.walk * (root.width + 160px);
+        y: root.height - 118px + abs(Fx.wave(0.9, 0)) * 3px;
+        opacity: 0.9;
+    }
+    // La luz falla de vez en cuando (parpadeo corto)
+    Rectangle {
+        background: #000000;
+        opacity: Fx.blink(13, 0.08, 0) || Fx.blink(13, 0.05, 0.012) ? 0.35 : 0;
+    }
+}

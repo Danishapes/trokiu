@@ -1,0 +1,185 @@
+// Llamada de un privado o grupo, arriba del chat: quién está,
+// a quién le está sonando, quién habla, y los botones de la llamada.
+import { Theme, Icons } from "../theme.slint";
+import { Avatar, Icon, IconButton, Btn } from "../widgets.slint";
+import { CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+
+// Una persona: foto grande, aro verde si habla, transparente si todavía no entra.
+component CallFace inherits VerticalLayout {
+    in property <CallPerson> p;
+    spacing: 8px;
+    alignment: center;
+    // pulso suave mientras le está sonando
+    property <float> pulse: 0.45 + 0.35 * abs(sin(animation-tick() / 1ms * 0.12deg));
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 92px;
+            height: 92px;
+            border-radius: 46px;
+            border-width: root.p.waiting ? 3px : 0px;
+            border-color: Theme.faint;
+            // solo late si de verdad está sonando
+            opacity: !root.p.waiting ? 1 : AppState.call-phase == 4 ? 0.45 : root.pulse;
+            Avatar {
+                size: 80px;
+                src: root.p.avatar;
+                has-src: root.p.has-avatar;
+                initial: root.p.initial;
+                tint: root.p.color;
+                speaking: root.p.speaking;
+            }
+            // micrófono o audífonos apagados
+            if root.p.muted || root.p.deafened: Rectangle {
+                x: parent.width - 30px;
+                y: parent.height - 30px;
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                background: Theme.dnd;
+                border-width: 3px;
+                border-color: #0c0d10;
+                Icon {
+                    icon: root.p.deafened ? Icons.headphones-off : Icons.mic-off;
+                    size: 14px;
+                    tint: #ffffff;
+                }
+            }
+        }
+    }
+    Text {
+        text: root.p.name;
+        color: root.p.waiting ? Theme.faint : #eceef2;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        overflow: elide;
+        width: 120px;
+    }
+}
+
+// Botón redondo de la barra de la llamada.
+component CallButton inherits Rectangle {
+    in property <image> icon;
+    /// En blanco: algo distinto de lo normal (micrófono apagado, cámara encendida…).
+    in property <bool> lit;
+    in property <bool> danger;
+    in property <string> tip;
+    callback clicked;
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: root.danger ? (ta.has-hover ? Theme.dnd.brighter(0.12) : Theme.dnd)
+        : root.lit ? (ta.has-hover ? #ffffffe0 : #ffffffcc)
+        : (ta.has-hover ? #ffffff30 : #ffffff1c);
+    Icon {
+        icon: root.icon;
+        size: 22px;
+        tint: root.lit && !root.danger ? #1b1c21 : #ffffff;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    if ta.has-hover && root.tip != "": Rectangle {
+        y: -34px;
+        x: (parent.width - self.width) / 2;
+        width: tip-text.preferred-width + 16px;
+        height: 26px;
+        border-radius: 6px;
+        background: #000000e0;
+        tip-text := Text {
+            text: root.tip;
+            color: #ffffff;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component CallPanel inherits Rectangle {
+    height: 280px;
+    background: #0c0d10;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        // Qué está pasando
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Icon {
+                icon: Icons.phone;
+                size: 16px;
+                tint: AppState.call-phase == 1 ? Theme.idle : AppState.call-phase == 4 ? Theme.muted : Theme.ok;
+            }
+            Text {
+                text: AppState.call-phase == 1 ? "Llamando…"
+                    : AppState.call-phase == 2 ? "En llamada · " + AppState.voice-elapsed
+                    : AppState.call-phase == 4 ? "Solo tú en la llamada"
+                    : "Llamada en curso";
+                color: AppState.call-phase == 1 ? Theme.idle : AppState.call-phase == 4 ? Theme.muted : Theme.ok;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+        }
+        // Quién está (y a quién le suena)
+        HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: 36px;
+            for p in AppState.call-people: CallFace {
+                p: p;
+            }
+        }
+        // Botones
+        HorizontalLayout {
+            alignment: center;
+            spacing: 14px;
+            if AppState.call-phase != 3: CallButton {
+                icon: AppState.voice-muted ? Icons.mic-off : Icons.mic;
+                lit: AppState.voice-muted;
+                tip: AppState.voice-muted ? "Activar micrófono" : "Silenciar micrófono";
+                clicked => { AppState.toggle-mute(); }
+            }
+            if AppState.call-phase != 3: CallButton {
+                icon: AppState.voice-deafened ? Icons.headphones-off : Icons.headphones;
+                lit: AppState.voice-deafened;
+                tip: AppState.voice-deafened ? "Volver a oír" : "Ensordecer";
+                clicked => { AppState.toggle-deafen(); }
+            }
+            if AppState.call-phase != 3: CallButton {
+                icon: AppState.camera-on ? Icons.video : Icons.video-off;
+                lit: AppState.camera-on;
+                tip: AppState.camera-on ? "Apagar cámara" : "Encender cámara";
+                clicked => { AppState.toggle-camera(); }
+            }
+            if AppState.call-phase != 3: CallButton {
+                icon: AppState.screen-on ? Icons.screen-off : Icons.screen;
+                lit: AppState.screen-on;
+                tip: AppState.screen-on ? "Dejar de compartir" : "Compartir pantalla";
+                clicked => { AppState.toggle-screen(); }
+            }
+            if AppState.call-phase == 2 && AppState.call-has-video: CallButton {
+                icon: Icons.maximize;
+                tip: "Ver en grande";
+                clicked => { AppState.voice-view = true; }
+            }
+            if AppState.call-phase != 3: CallButton {
+                icon: Icons.phone-off;
+                danger: true;
+                tip: AppState.call-phase == 1 ? "Cancelar llamada" : "Colgar";
+                clicked => { AppState.voice-leave(); }
+            }
+            if AppState.call-phase == 3: Btn {
+                kind: 3;
+                has-icon: true;
+                icon: Icons.phone;
+                text: "Unirse a la llamada";
+                clicked => { AppState.call-dm(); }
+            }
+        }
+    }
+}

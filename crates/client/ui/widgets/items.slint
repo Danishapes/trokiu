@@ -1,0 +1,152 @@
+// Datos que llegan desde Rust para pintar mensajes y personas.
+
+// ---------- datos que llegan desde Rust ----------
+
+export struct ReactionItem {
+    emoji: string,
+    count: int,
+    mine: bool,
+    image: image,
+    // súper reacción (grande, con brillo)
+    big: bool,
+}
+
+// Un pedazo del texto de un mensaje: 0 texto con formato · 1 bloque de código
+// · 2 cita · 3 título grande · 4 título · 5 renglón vacío
+// Un trocito de texto con su estilo (una palabra, normalmente)
+export struct RunItem {
+    text: string,
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    strike: bool,
+    code: bool,
+    mention: bool,
+    faint: bool,
+    link: string,
+    is-emoji: bool,
+    emoji: image,
+    space: bool,
+}
+
+export struct TextBlock {
+    kind: int,
+    runs: [RunItem],
+    plain: string,
+    // sin formato: texto seleccionable normal
+    simple: bool,
+}
+
+// Archivos de un mensaje después del primero
+export struct AttachItem {
+    index: int,
+    kind: int,
+    image: image,
+    loaded: bool,
+    w: length,
+    h: length,
+    name: string,
+    size: string,
+    note: string,
+    expired: bool,
+}
+
+export struct MsgItem {
+    id: int,
+    author: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    content: string,
+    time: string,
+    grouped: bool,
+    can-edit: bool,
+    can-delete: bool,
+    mention: bool,
+    has-reply: bool,
+    // mensaje al que responde (para ir hasta él)
+    reply-id: int,
+    reply-author: string,
+    reply-text: string,
+    // 0 nada · 1 imagen · 2 archivo
+    attach-kind: int,
+    attach-image: image,
+    attach-loaded: bool,
+    attach-w: length,
+    attach-h: length,
+    attach-name: string,
+    attach-size: string,
+    // "caduca en 2 días" / "guardado en tu PC" / "ya no está en el servidor"
+    attach-note: string,
+    attach-expired: bool,
+    reactions: [ReactionItem],
+    // separador de día encima ("Hoy", "Ayer", "30 de noviembre de 2026")
+    day-label: string,
+    // primera línea de mensajes nuevos
+    new-line: bool,
+    pinned: bool,
+    can-pin: bool,
+    // vista previa de enlace
+    has-embed: bool,
+    embed-url: string,
+    embed-site: string,
+    embed-title: string,
+    embed-desc: string,
+    embed-image: image,
+    embed-has-image: bool,
+    embed-w: length,
+    embed-h: length,
+    // dónde está (para resultados de búsqueda y fijados)
+    place: string,
+    // enlace sin vista previa (todavía)
+    link-url: string,
+    // color del nombre (el de su rol más alto)
+    name-color: color,
+    // v0.7
+    blocks: [TextBlock],
+    more: [AttachItem],
+    // mensaje hecho solo de emojis: se ven grandes
+    jumbo: [image],
+    has-thread: bool,
+    thread-name: string,
+    thread-info: string,
+    // "Reenviado de #general"
+    fwd-text: string,
+    // v0.9.2: aviso de llamada ("Nico inició una llamada que duró 5 minutos")
+    call: bool,
+    call-text: string,
+    call-missed: bool,
+    // la llamada sigue (botón para unirse)
+    call-live: bool,
+}
+
+export struct SourceItem {
+    index: int,
+    title: string,
+    detail: string,
+    thumb: image,
+    window: bool,
+}
+
+export struct PersonItem {
+    id: int,
+    name: string,
+    initial: string,
+    color: color,
+    avatar: image,
+    has-avatar: bool,
+    status: int,
+    status-text: string,
+    // amigos: 0 amigo · 1 te la mandaron · 2 la mandaste | miembros: 1 = dueño
+    tag: int,
+    // mensajes directos
+    channel: int,
+    unread: int,
+    // color del rol (si tiene)
+    name-color: color,
+    colored: bool,
+    // texto chiquito a la derecha (p. ej. "aislado")
+    badge-text: string,
+}
+

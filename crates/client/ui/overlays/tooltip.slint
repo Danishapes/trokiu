@@ -1,0 +1,25 @@
+// Texto de ayuda de los botones: va encima de todo y
+// nunca se sale de la ventana. No tapa clics: no tiene zona táctil.
+import { Tip } from "../widgets.slint";
+
+export component TipLayer inherits Rectangle {
+    if Tip.text != "": Rectangle {
+        property <length> w: label.preferred-width + 20px;
+        x: clamp(Tip.x - self.w / 2, 6px, root.width - self.w - 6px);
+        y: Tip.above ? Tip.y - self.height : Tip.y;
+        width: self.w;
+        height: 30px;
+        border-radius: 6px;
+        background: #0b0c0f;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: #00000080;
+        label := Text {
+            text: Tip.text;
+            color: #eceef2;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}

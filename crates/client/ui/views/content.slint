@@ -1,0 +1,70 @@
+import { ChatDeco } from "../core/theme-deco.slint";
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { DmProfilePanel } from "side-panels.slint";
+import { GroupMembersPanel } from "side-panels.slint";
+import { MembersPanel } from "side-panels.slint";
+import { PinsSearchPanel } from "side-panels.slint";
+import { ChatArea } from "chat.slint";
+import { FriendsView } from "friends.slint";
+import { VoiceStage } from "voice-stage.slint";
+import { ContentHeader } from "header.slint";
+
+export component ContentColumn inherits Rectangle {
+    public function scroll-to-bottom() { chat-area.scroll-to-bottom(); }
+    public function scroll-to-row(i: int, n: int) { chat-area.scroll-to-row(i, n); }
+    public pure function near-bottom() -> bool { return chat-area.near-bottom(); }
+    public function focus-composer() { chat-area.focus-composer(); }
+    horizontal-stretch: 1;
+    // En los temas con personalidad, un degradado de fondo
+    background: Theme.chat-bg;
+    // y el dibujo del tema detrás de los mensajes
+    ChatDeco {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+    VerticalLayout {
+        // ---- Encabezado ----
+        ContentHeader { }
+
+        // ---- Cuerpo ----
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            // Sala de voz con video
+            if AppState.voice-view: VoiceStage { }
+
+            // Amigos
+            if !AppState.voice-view && AppState.view == 0 && AppState.current-dm < 0: FriendsView { }
+
+            // Chat (canal o privado). Siempre existe (Rust usa su lista y su caja de texto);
+            // cuando no se usa, se oculta y no ocupa espacio.
+            chat-area := ChatArea { }
+
+            // Sin nada abierto en un servidor
+            if !AppState.voice-view && AppState.view == 1 && AppState.chat-kind == 0: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: "Elige un canal";
+                    color: Theme.faint;
+                    horizontal-alignment: center;
+                }
+            }
+
+            // Fijados o resultados de búsqueda
+            if !AppState.voice-view && AppState.chat-kind > 0 && AppState.side-panel != 0: PinsSearchPanel { }
+
+            // Columna de miembros (servidor) o perfil (privado)
+            if !AppState.voice-view && AppState.view == 1 && AppState.show-members && AppState.side-panel == 0: MembersPanel { }
+            if !AppState.voice-view && AppState.view == 0 && AppState.current-dm >= 0 && AppState.side-panel == 0 && AppState.dm-is-group: GroupMembersPanel { }
+            if !AppState.voice-view && AppState.view == 0 && AppState.current-dm >= 0 && AppState.side-panel == 0 && !AppState.dm-is-group: DmProfilePanel { }
+        }
+    }
+}

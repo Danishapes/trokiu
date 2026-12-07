@@ -1,0 +1,404 @@
+// Estado compartido de toda la app: lo llena Rust y lo leen todas las vistas.
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+
+export global AppState {
+    in property <string> window-title: "Trokiu";
+
+    // sesión
+    in-out property <bool> logged-in: false;
+    // Entrando con la sesión guardada: se ve la pantalla de arranque, no el login
+    in-out property <bool> resuming: false;
+    callback retry-resume();
+    in-out property <string> server;
+    in property <string> status;
+    in property <bool> busy;
+    in property <bool> online: true;
+    in property <string> version;
+    // yo
+    in property <string> me-name;
+    in property <string> me-initial;
+    in property <color> me-color: Theme.accent;
+    in property <image> me-avatar;
+    in property <bool> me-has-avatar;
+    in property <int> me-status: 0;
+    in property <string> me-status-text;
+    // navegación: 0 inicio (amigos/privados) · 1 servidor
+    in property <int> view: 0;
+    in-out property <int> home-tab: 0;
+    in property <[GuildItem]> guilds;
+    in property <int> current-guild: -1;
+    in property <int> home-badge;
+    in property <[PersonItem]> dms;
+    in property <int> current-dm: -1;
+    in property <[PersonItem]> friends-online;
+    in property <[PersonItem]> friends-all;
+    in property <[PersonItem]> friends-pending;
+    in property <int> pending-count;
+    // servidor
+    in property <string> guild-name;
+    in property <string> invite;
+    in property <bool> is-owner;
+    in property <[ChannelItem]> channels;
+    in property <[VoiceChannelItem]> voice-channels;
+    in property <int> current-channel: -1;
+    in property <[PersonItem]> members-online;
+    in property <[PersonItem]> members-offline;
+    in-out property <bool> show-members: true;
+    // chat abierto: 0 ninguno · 1 canal · 2 privado
+    in property <int> chat-kind: 0;
+    in property <string> chat-title;
+    in property <PersonItem> dm-peer;
+    in property <[MsgItem]> messages;
+    in property <bool> has-more;
+    in property <string> typing-text;
+    in-out property <string> draft;
+    in property <bool> reply-active;
+    in property <string> reply-author;
+    in property <bool> edit-active;
+    in property <bool> uploading;
+    in-out property <int> picker-msg: -1;
+    // Mensaje al que se acaba de ir (respuesta, búsqueda o fijados): se ilumina un momento
+    in property <int> goto-id: -1;
+    callback goto-message(int);
+    // voz y video
+    in property <bool> in-voice;
+    in property <string> voice-channel-name;
+    in property <string> voice-status;
+    in property <bool> voice-muted;
+    in property <bool> voice-deafened;
+    in property <bool> noise-on: true;
+    in property <bool> mic-testing;
+    in property <bool> camera-on;
+    in property <bool> screen-on;
+    in-out property <bool> voice-view;
+    in property <[Tile]> tiles;
+    in property <int> tile-cols: 1;
+    // llamada entrante
+    in property <bool> ringing;
+    in property <PersonItem> caller;
+    // visor de imágenes
+    in-out property <bool> viewer-open;
+    in property <image> viewer-image;
+    in property <string> viewer-name;
+    // ajustes
+    in-out property <bool> settings-open;
+    in-out property <int> settings-tab: 0;
+    in-out property <string> profile-draft;
+    in property <[string]> input-devices;
+    in property <[string]> output-devices;
+    in-out property <string> input-device;
+    in-out property <string> output-device;
+    // avisos y diálogos
+    in property <string> toast;
+    // 0 nada · 1 crear/unirse servidor · 2 canal nuevo · 3 renombrar servidor · 4 borrar servidor · 5 salir del servidor
+    in-out property <int> dialog: 0;
+    in-out property <string> dialog-text;
+    in-out property <bool> status-menu;
+    in-out property <bool> guild-menu;
+
+    // ----- v0.5 -----
+    // avisos del servidor abierto: 0 todos · 1 menciones · 2 nada
+    in property <int> guild-notify: 0;
+    in property <bool> dm-muted;
+    // menú de un canal (id y altura en pantalla)
+    in-out property <int> channel-menu: -1;
+    in-out property <length> channel-menu-y;
+    in-out property <bool> channel-menu-muted;
+    in-out property <int> dialog-target: -1;
+    // panel derecho: 0 miembros/perfil · 1 fijados · 2 búsqueda
+    in-out property <int> side-panel: 0;
+    in property <[MsgItem]> pins;
+    in property <[MsgItem]> search-results;
+    in-out property <string> search-query;
+    in property <bool> searching;
+    // subida en curso
+    in property <string> upload-text;
+    in property <float> upload-progress;
+    // arrastrar archivos
+    in property <bool> drop-hover;
+    // perfil de alguien
+    in-out property <bool> profile-open;
+    in property <PersonItem> profile;
+    in property <string> profile-since;
+    in property <string> profile-mutual;
+    // -1 nada · 0 amigos · 1 te la mandó · 2 se la mandaste
+    in property <int> profile-friend: -1;
+    in property <bool> profile-is-me;
+    // elegir qué compartir
+    in-out property <bool> source-picker;
+    in property <[SourceItem]> sources;
+    in property <bool> sources-loading;
+    in-out property <bool> share-high;
+    // volumen por persona
+    in-out property <bool> vol-open;
+    in property <int> vol-user;
+    in property <string> vol-name;
+    in-out property <float> vol-value: 100;
+    // video enfocado y pantalla completa
+    in-out property <int> focus-tile: -1;
+    in property <bool> fullscreen;
+    // ajustes de archivos y avisos
+    in property <float> mic-level;
+    in property <string> folder-size;
+    in-out property <bool> autosave: true;
+    in-out property <bool> sounds-on: true;
+    in-out property <bool> toasts-on: true;
+
+    // ----- v0.6: roles, permisos y moderación -----
+    in property <[SideItem]> side-items;
+    in property <[MemberGroup]> member-groups;
+    // lo que puedes hacer en el servidor abierto
+    in property <bool> can-channels;
+    in property <bool> can-guild;
+    in property <bool> can-admin;
+    // en el canal abierto
+    in property <bool> can-send: true;
+    in property <bool> can-attach: true;
+    in property <string> send-block;
+    in property <string> chat-topic;
+    // tiempo en la sala de voz (0:42)
+    in property <string> voice-elapsed;
+    // menú de clic derecho
+    in-out property <bool> ctx-open;
+    in property <length> ctx-x;
+    in property <length> ctx-y;
+    in property <[CtxItem]> ctx-items;
+    // pregunta con un campo de texto (apodo, motivo del baneo, categoría…)
+    in-out property <bool> prompt-open;
+    in property <string> prompt-title;
+    in property <string> prompt-desc;
+    in-out property <string> prompt-value;
+    in property <string> prompt-placeholder;
+    in property <string> prompt-ok;
+    in property <bool> prompt-danger;
+    // false = solo confirmar (sin campo de texto)
+    in property <bool> prompt-input: true;
+    // ajustes del servidor: 0 roles · 1 miembros · 2 baneos
+    in-out property <bool> gs-open;
+    in-out property <int> gs-tab: 0;
+    in property <[RoleItem]> gs-roles;
+    // rol elegido (0 = @everyone, -1 ninguno)
+    in property <int> gs-role: -1;
+    in-out property <string> gs-role-name;
+    in-out property <color> gs-role-color;
+    in-out property <bool> gs-role-has-color;
+    in-out property <bool> gs-role-hoist;
+    in property <bool> gs-role-everyone;
+    in property <bool> gs-role-editable;
+    in property <[PermItem]> gs-perms;
+    in property <[PersonItem]> gs-members;
+    in property <[PersonItem]> gs-bans;
+    // editar canal
+    in-out property <bool> ce-open;
+    in property <bool> ce-voice;
+    in-out property <string> ce-name;
+    in-out property <string> ce-topic;
+    in-out property <float> ce-limit;
+    in property <[string]> ce-cats;
+    in-out property <int> ce-cat;
+    in-out property <bool> ce-private;
+    in property <[RoleItem]> ce-roles;
+
+    callback open-ctx(string, int, length, length);
+    callback ctx-pick(string);
+    callback prompt-submit(string);
+    callback category-toggle(int);
+    callback category-add(int);
+    callback create-category();
+    callback open-guild-settings();
+    callback gs-select-role(int);
+    callback gs-create-role();
+    callback gs-toggle-perm(int);
+    callback gs-save-role();
+    callback gs-delete-role();
+    callback gs-move-role(int, bool);
+    callback gs-tab-changed(int);
+    callback gs-unban(int);
+    callback ce-toggle-role(int);
+    callback ce-save();
+
+    // ----- v0.7: mensajes -----
+    in-out property <bool> emoji-open;
+    in property <[EmojiItem]> emoji-items;
+    in-out property <string> emoji-query;
+    in property <[SuggestItem]> suggest-items;
+    in property <string> thread-title;
+    in property <[MsgItem]> thread-msgs;
+    in-out property <string> thread-draft;
+    in property <[MsgItem]> inbox-msgs;
+    in-out property <bool> fwd-open;
+    in property <[FwdItem]> fwd-items;
+    in-out property <string> fwd-query;
+    in property <[EmojiItem]> gs-emojis;
+    callback open-emoji-composer();
+    callback emoji-search(string);
+    callback emoji-pick(string);
+    callback draft-changed(string);
+    callback suggest-pick(int);
+    callback thread-send(string);
+    callback open-inbox();
+    callback fwd-search(string);
+    callback fwd-pick(int);
+    callback open-attachment-at(int, int);
+    callback open-thread(int);
+    callback more-reactions(int);
+    callback gs-emoji-upload();
+    callback gs-emoji-delete(int);
+
+    // ----- v0.8: voz y grupos -----
+    in-out property <bool> share-audio: true;
+    in property <bool> ptt-on;
+    in property <string> ptt-key-name;
+    in-out property <bool> ptt-capturing;
+    in property <bool> gate-auto: true;
+    in-out property <float> gate-db: -45;
+    in property <bool> has-sounds;
+    in-out property <bool> soundboard-open;
+    in property <[EmojiItem]> sounds;
+    in property <[EmojiItem]> gs-sounds;
+    in-out property <bool> share-activity: true;
+    in-out property <bool> group-open;
+    in property <bool> group-add-mode;
+    in-out property <string> group-name;
+    in property <[PickItem]> group-picks;
+    in property <bool> dm-is-group;
+    in property <[PersonItem]> dm-members;
+    callback watch-stream(int, bool);
+    callback set-ptt(bool);
+    callback ptt-key(string);
+    callback set-gate(bool, float);
+    callback play-sound(int);
+    callback gs-sound-upload();
+    callback gs-sound-delete(int);
+    callback set-share-activity(bool);
+    callback open-group-create();
+    callback group-toggle(int);
+    callback group-confirm();
+    callback group-add-open();
+    callback group-leave();
+    callback group-rename();
+
+    // ----- v0.9: la app -----
+    in-out property <bool> close-to-tray: true;
+    in-out property <bool> autostart: true;
+    in-out property <bool> start-minimized;
+    in property <bool> totp-on;
+    in property <bool> totp-setup;
+    in property <image> totp-qr;
+    in property <string> totp-secret;
+    in-out property <string> totp-code;
+    in-out property <string> acc-user;
+    in-out property <string> acc-pass;
+    in-out property <string> acc-old;
+    in-out property <string> acc-new;
+    in-out property <string> acc-new2;
+    in property <[PersonItem]> blocked-list;
+    in property <string> update-version;
+    in property <bool> updating;
+    in-out property <bool> qs-open;
+    in-out property <string> qs-query;
+    in property <[QsItem]> qs-items;
+    in property <bool> need-code;
+    in-out property <string> login-code;
+    callback set-theme(int);
+    callback set-close-to-tray(bool);
+    callback set-autostart(bool);
+    callback set-start-minimized(bool);
+    callback totp-start();
+    callback totp-confirm();
+    callback totp-off();
+    callback change-username();
+    callback change-password();
+    callback logout-others();
+    callback unblock(int);
+    callback do-update();
+    callback qs-search(string);
+    callback qs-pick(int);
+
+    callback copy-message(int);
+    callback pin-message(int);
+    callback open-link(string);
+    callback message-profile(int);
+    callback show-profile(int);
+    callback channel-mark-read(int);
+    callback channel-toggle-mute(int);
+    callback rename-channel(int, string);
+    callback set-guild-notify(int);
+    callback change-guild-icon();
+    callback open-pins();
+    callback run-search(string);
+    callback jump-to(int);
+    callback pick-source(int);
+    callback open-volume(int);
+    callback set-user-volume(int, float);
+    callback toggle-fullscreen();
+    callback open-folder();
+    callback clear-folder();
+    callback set-autosave(bool);
+    callback set-sounds(bool);
+    callback set-toasts(bool);
+    callback settings-opened();
+
+    callback login(string, string, string, bool);
+    callback logout();
+    callback go-home();
+    callback select-guild(int);
+    callback select-channel(int);
+    callback select-dm(int);
+    callback set-home-tab(int);
+    callback send-message(string);
+    callback typing();
+    callback delete-message(int);
+    callback start-edit(int);
+    callback start-reply(int);
+    callback cancel-compose();
+    callback react(int, string);
+    callback attach-file();
+    callback open-attachment(int);
+    callback load-older();
+    callback friend-add(string);
+    callback friend-accept(int);
+    callback friend-remove(int);
+    callback friend-message(int);
+    callback friend-call(int);
+    callback create-guild(string);
+    callback join-guild(string);
+    callback create-channel(string, bool);
+    callback rename-guild(string);
+    callback new-invite();
+    callback copy-invite();
+    callback delete-channel(int);
+    callback leave-guild();
+    callback delete-guild();
+    callback kick(int);
+    callback set-status(int);
+    callback save-profile(string);
+    callback change-avatar();
+    callback join-voice(int);
+    callback voice-leave();
+    callback toggle-mute();
+    callback toggle-deafen();
+    callback toggle-noise();
+    callback toggle-camera();
+    callback toggle-screen();
+    callback mic-test();
+    callback call-dm();
+    callback accept-call();
+    callback decline-call();
+    callback set-input-device(string);
+    callback set-output-device(string);
+    callback save-file();
+
+    // ----- v0.9.2: llamadas y no leídos -----
+    // privados con mensajes sin leer (salen en la barra izquierda)
+    in property <[PersonItem]> rail-dms;
+    // hay llamada en el privado o grupo abierto
+    in property <bool> call-here;
+    // 1 llamando (suena) · 2 en la llamada · 3 hay llamada y no estás · 4 solo tú (el otro se fue)
+    in property <int> call-phase;
+    in property <[CallPerson]> call-people;
+    // alguien tiene cámara o pantalla
+    in property <bool> call-has-video;
+}

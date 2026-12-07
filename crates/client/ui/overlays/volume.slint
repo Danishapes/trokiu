@@ -1,0 +1,63 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Volumen de una persona
+export component VolumeDialog inherits Rectangle {
+    if AppState.vol-open: Scrim {
+        background: transparent;
+        dismiss => { AppState.vol-open = false; }
+    }
+    if AppState.vol-open: Card {
+        x: 300px;
+        y: parent.height - self.height - 180px;
+        width: 280px;
+        height: vl.preferred-height;
+        TouchArea { }
+        vl := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: AppState.vol-name;
+                color: Theme.text;
+                font-weight: 800;
+                font-size: 15px;
+            }
+            SectionTitle {
+                text: "VOLUMEN PARA TI — " + round(AppState.vol-value) + " %";
+            }
+            Slider {
+                minimum: 0;
+                maximum: 200;
+                value <=> AppState.vol-value;
+                changed(v) => { AppState.set-user-volume(AppState.vol-user, v); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    kind: AppState.vol-value == 0 ? 2 : 1;
+                    height: 32px;
+                    has-icon: true;
+                    icon: Icons.volume-x;
+                    text: AppState.vol-value == 0 ? "Silenciado" : "Silenciar";
+                    clicked => {
+                        AppState.vol-value = AppState.vol-value == 0 ? 100 : 0;
+                        AppState.set-user-volume(AppState.vol-user, AppState.vol-value);
+                    }
+                }
+                Btn {
+                    kind: 1;
+                    height: 32px;
+                    text: "100 %";
+                    clicked => {
+                        AppState.vol-value = 100;
+                        AppState.set-user-volume(AppState.vol-user, 100);
+                    }
+                }
+            }
+        }
+    }
+}

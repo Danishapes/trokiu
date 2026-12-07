@@ -1,0 +1,254 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+import { Prefs } from "../../core/prefs.slint";
+import { SetChoice, SetSep, SetHead, SetSwitch } from "common.slint";
+
+export component SettingsVoice inherits VerticalLayout {
+    spacing: 18px;
+    Field {
+        label: "MICRÓFONO";
+        ComboBox {
+            model: AppState.input-devices;
+            current-value <=> AppState.input-device;
+            selected(v) => { AppState.set-input-device(v); }
+        }
+    }
+    Field {
+        label: "ALTAVOCES O AUDÍFONOS";
+        ComboBox {
+            model: AppState.output-devices;
+            current-value <=> AppState.output-device;
+            selected(v) => { AppState.set-output-device(v); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: "Filtro de ruido";
+                color: Theme.text;
+                font-weight: 700;
+            }
+            Text {
+                text: "Quita ventiladores, teclado y ruido de fondo (RNNoise).";
+                color: Theme.faint;
+                font-size: 12px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                on: AppState.noise-on;
+                toggled => { AppState.toggle-noise(); }
+            }
+        }
+    }
+    SetSwitch {
+        title: "Cancelación de eco";
+        desc: "Si usas parlantes en vez de audífonos, evita que los demás escuchen su propia voz desde tu micrófono.";
+        on: Prefs.aec;
+        toggled(v) => { Prefs.set-aec(v); }
+    }
+    SetSwitch {
+        title: "Volumen automático";
+        desc: "Sube tu voz si tu micrófono suena bajito y la baja si gritas, para que todos se escuchen parejo.";
+        on: Prefs.agc;
+        toggled(v) => { Prefs.set-agc(v); }
+    }
+    // Modo de entrada: actividad de voz o pulsar para hablar
+    Field {
+        label: "MODO DE ENTRADA";
+        HorizontalLayout {
+            spacing: 8px;
+            Btn {
+                text: "Actividad de voz";
+                kind: AppState.ptt-on ? 1 : 0;
+                clicked => { AppState.set-ptt(false); }
+            }
+            Btn {
+                text: "Pulsar para hablar";
+                kind: AppState.ptt-on ? 0 : 1;
+                clicked => { AppState.set-ptt(true); }
+            }
+        }
+    }
+    if AppState.ptt-on: HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: "Tecla para hablar";
+                color: Theme.text;
+                font-weight: 700;
+            }
+            Text {
+                text: "Funciona aunque estés dentro de un juego. También sirven los botones laterales del ratón.";
+                color: Theme.faint;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        keycap := FocusScope {
+            width: 170px;
+            height: 40px;
+            key-pressed(e) => {
+                if (AppState.ptt-capturing) {
+                    AppState.ptt-key(e.text);
+                    return accept;
+                }
+                return reject;
+            }
+            Rectangle {
+                border-radius: 8px;
+                background: AppState.ptt-capturing ? Theme.accent.with-alpha(0.25) : Theme.bg-3;
+                border-width: 1px;
+                border-color: AppState.ptt-capturing ? Theme.accent : Theme.border;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    Icon {
+                        icon: Icons.keyboard;
+                        size: 16px;
+                        tint: Theme.muted;
+                    }
+                    Text {
+                        text: AppState.ptt-capturing ? "Pulsa una tecla…" : AppState.ptt-key-name;
+                        color: Theme.text;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        AppState.ptt-capturing = true;
+                        keycap.focus();
+                    }
+                    pointer-event(e) => {
+                        if (AppState.ptt-capturing && e.kind == PointerEventKind.down) {
+                            if (e.button == PointerEventButton.back) {
+                                AppState.ptt-key("mouse4");
+                            } else if (e.button == PointerEventButton.forward) {
+                                AppState.ptt-key("mouse5");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !AppState.ptt-on: HorizontalLayout {
+        spacing: 14px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: "Sensibilidad automática";
+                color: Theme.text;
+                font-weight: 700;
+            }
+            Text {
+                text: AppState.gate-auto ? "Trokiu decide cuándo estás hablando." : "Solo se manda tu voz cuando pasa del nivel que elijas.";
+                color: Theme.faint;
+                font-size: 12px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                on: AppState.gate-auto;
+                toggled(v) => { AppState.set-gate(v, AppState.gate-db); }
+            }
+        }
+    }
+    if !AppState.ptt-on && !AppState.gate-auto: HorizontalLayout {
+        spacing: 12px;
+        Slider {
+            horizontal-stretch: 1;
+            minimum: -70;
+            maximum: -10;
+            value <=> AppState.gate-db;
+            released => { AppState.set-gate(false, AppState.gate-db); }
+        }
+        Text {
+            width: 60px;
+            text: round(AppState.gate-db) + " dB";
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        Btn {
+            kind: AppState.mic-testing ? 2 : 1;
+            has-icon: true;
+            icon: Icons.mic;
+            text: AppState.mic-testing ? "Parar la prueba" : "Probar micrófono";
+            enabled: !AppState.in-voice;
+            clicked => { AppState.mic-test(); }
+        }
+        // Medidor del micrófono
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Rectangle {
+                height: 10px;
+                border-radius: 5px;
+                background: Theme.bg-0;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(AppState.mic-level, 0, 1);
+                    border-radius: 5px;
+                    background: AppState.mic-level > 0.85 ? Theme.dnd : AppState.mic-level > 0.35 ? Theme.ok : Theme.faint;
+                    animate width { duration: 90ms; }
+                }
+            }
+        }
+    }
+    Text {
+        text: "Consejo: usa audífonos para que los demás no escuchen su propio eco.";
+        color: Theme.faint;
+        font-size: 12px;
+    }
+    SetSep { }
+    SetHead {
+        text: "Video";
+    }
+    Field {
+        label: "CALIDAD AL COMPARTIR PANTALLA";
+        SetChoice {
+            options: [
+                { t: "720p · 30 fps", d: "Ligera: para internet lento." },
+                { t: "1080p · 30 fps", d: "La de siempre: letras nítidas." },
+                { t: "1080p · 60 fps", d: "Fluida para juegos. Usa más internet y CPU." },
+                { t: "1440p · 60 fps", d: "Muy nítida. Necesita buen internet de subida." },
+                { t: "Original · 60 fps", d: "La resolución de tu pantalla tal cual (hasta 4K)." },
+            ];
+            selected: Prefs.stream-quality;
+            picked(i) => { Prefs.set-stream-quality(i); }
+        }
+    }
+    Field {
+        label: "CALIDAD DE LA CÁMARA";
+        SetChoice {
+            options: [
+                { t: "360p · 15 fps", d: "Ligera." },
+                { t: "720p · 30 fps", d: "HD, si tu cámara lo permite." },
+            ];
+            selected: Prefs.camera-quality;
+            picked(i) => { Prefs.set-camera-quality(i); }
+        }
+    }
+    Text {
+        text: "Más calidad necesita más internet de subida: si tu video se traba, baja un nivel.";
+        color: Theme.faint;
+        font-size: 12px;
+    }
+}

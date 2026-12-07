@@ -1,0 +1,30 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Aviso flotante
+export component Toast inherits Rectangle {
+    if AppState.toast != "": Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - 90px;
+        width: min(toast-text.preferred-width + 40px, parent.width - 60px);
+        height: toast-text.preferred-height + 22px;
+        border-radius: 10px;
+        background: Theme.bg-3;
+        border-width: 1px;
+        border-color: Theme.accent.with-alpha(0.6);
+        drop-shadow-blur: 20px;
+        drop-shadow-color: #00000090;
+        toast-text := Text {
+            text: AppState.toast;
+            color: Theme.text;
+            font-weight: 600;
+            wrap: word-wrap;
+            width: parent.width - 40px;
+            horizontal-alignment: center;
+        }
+    }
+}

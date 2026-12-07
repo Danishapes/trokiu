@@ -1,0 +1,43 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Arrastrar archivos
+export component DropHint inherits Rectangle {
+    if AppState.drop-hover: Rectangle {
+        background: #000000a8;
+        Card {
+            width: 380px;
+            height: 190px;
+            border-width: 2px;
+            border-color: Theme.accent;
+            VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon {
+                        icon: Icons.paperclip;
+                        size: 44px;
+                        tint: Theme.accent;
+                    }
+                }
+                Text {
+                    text: AppState.chat-kind > 0 ? "Suelta para enviar" : "Abre un chat para enviar archivos";
+                    color: Theme.text;
+                    font-size: 20px;
+                    font-weight: 800;
+                    horizontal-alignment: center;
+                }
+                if AppState.chat-kind > 0: Text {
+                    text: (AppState.chat-kind == 2 ? "a @" : "a #") + AppState.chat-title;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

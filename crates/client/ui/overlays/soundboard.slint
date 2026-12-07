@@ -1,0 +1,74 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Mesa de sonidos
+export component Soundboard inherits Rectangle {
+    if AppState.soundboard-open && AppState.in-voice: TouchArea {
+        clicked => { AppState.soundboard-open = false; }
+    }
+    if AppState.soundboard-open && AppState.in-voice: Card {
+        x: 80px;
+        y: root.height - self.height - 170px;
+        width: 330px;
+        height: min(sb.preferred-height, 360px);
+        TouchArea { }
+        Flickable {
+            content-height: sb.preferred-height;
+            sb := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                padding: 12px;
+                spacing: 8px;
+                Text {
+                    text: "MESA DE SONIDOS";
+                    color: Theme.faint;
+                    font-size: 11px;
+                    font-weight: 800;
+                }
+                if AppState.sounds.length == 0: Text {
+                    text: "Este servidor no tiene sonidos. Quien gestione emojis y sonidos puede subirlos en Ajustes del servidor → Sonidos.";
+                    color: Theme.muted;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                for row in ceil(AppState.sounds.length / 2): HorizontalLayout {
+                    spacing: 8px;
+                    for k in 2: snd := Rectangle {
+                        property <int> idx: row * 2 + k;
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        visible: self.idx < AppState.sounds.length;
+                        border-radius: 8px;
+                        background: snd-ta.pressed ? Theme.accent : snd-ta.has-hover ? Theme.active : Theme.bg-3;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Icon {
+                                icon: Icons.volume;
+                                size: 16px;
+                                tint: Theme.accent;
+                            }
+                            Text {
+                                text: AppState.sounds[snd.idx].name;
+                                color: Theme.text;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        snd-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { AppState.play-sound(AppState.sounds[snd.idx].id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

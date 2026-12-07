@@ -1,0 +1,28 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../../core/types.slint";
+import { AppState } from "../../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../../core/parts.slint";
+
+export component GuildBans inherits Flickable {
+    vertical-stretch: 1;
+    content-height: bl.preferred-height;
+    bl := VerticalLayout {
+        width: parent.width;
+        alignment: start;
+        spacing: 2px;
+        for p in AppState.gs-bans: PersonRow {
+            p: p;
+            avatar-size: 34px;
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    text: "Quitar baneo";
+                    kind: 1;
+                    clicked => { AppState.gs-unban(p.id); }
+                }
+            }
+        }
+    }
+}

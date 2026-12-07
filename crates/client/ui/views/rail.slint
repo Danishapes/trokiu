@@ -1,0 +1,77 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component Rail inherits Rectangle {
+    width: 72px;
+    background: Theme.bg-0;
+    Flickable {
+        content-height: rail.preferred-height;
+        rail := VerticalLayout {
+            width: parent.width;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            alignment: start;
+            HorizontalLayout {
+                alignment: center;
+                RailItem {
+                    is-logo: true;
+                    active: AppState.view == 0;
+                    badge: AppState.home-badge;
+                    clicked => { AppState.go-home(); }
+                }
+            }
+            // Privados con mensajes sin leer
+            for d in AppState.rail-dms: HorizontalLayout {
+                alignment: center;
+                RailItem {
+                    label: d.initial;
+                    tint: d.color;
+                    img: d.avatar;
+                    has-img: d.has-avatar;
+                    badge: d.unread;
+                    clicked => { AppState.select-dm(d.channel); }
+                    menu(x, y) => { AppState.open-ctx("user", d.id, x, y); }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: Theme.bg-3;
+                }
+            }
+            for g in AppState.guilds: HorizontalLayout {
+                alignment: center;
+                RailItem {
+                    label: g.initial;
+                    tint: g.color;
+                    img: g.icon;
+                    has-img: g.has-icon;
+                    active: AppState.view == 1 && g.id == AppState.current-guild;
+                    unread: g.unread;
+                    badge: g.mentions;
+                    activity: g.activity;
+                    clicked => { AppState.select-guild(g.id); }
+                    menu(x, y) => { AppState.open-ctx("guild", g.id, x, y); }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                RailItem {
+                    is-add: true;
+                    clicked => {
+                        AppState.dialog-text = "";
+                        AppState.dialog = 1;
+                    }
+                }
+            }
+        }
+    }
+}

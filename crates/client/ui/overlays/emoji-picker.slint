@@ -1,0 +1,97 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { Prefs } from "../core/prefs.slint";
+
+// Selector de emojis
+export component EmojiPicker inherits Rectangle {
+    if AppState.emoji-open: TouchArea {
+        clicked => { AppState.emoji-open = false; }
+    }
+    if AppState.emoji-open: Card {
+        x: max(10px, root.width - self.width - 300px);
+        y: root.height - self.height - 90px;
+        width: 380px;
+        height: 380px;
+        TouchArea { }
+        VerticalLayout {
+            padding: 10px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 8px;
+                Input {
+                    text <=> AppState.emoji-query;
+                    placeholder: "Buscar emoji";
+                    height: 36px;
+                    edited => { AppState.emoji-search(self.text); }
+                }
+                // Súper reacción: grande y animada (gratis)
+                if Prefs.picker-react: sup := TouchArea {
+                    width: 86px;
+                    height: 36px;
+                    mouse-cursor: pointer;
+                    clicked => { Prefs.super-react = !Prefs.super-react; }
+                    Rectangle {
+                        border-radius: 8px;
+                        background: Prefs.super-react ? Theme.accent-grad : sup.has-hover ? Theme.hover : Theme.bg-3;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 4px;
+                            Icon {
+                                icon: Icons.zap;
+                                size: 15px;
+                                tint: Prefs.super-react ? #ffffff : Theme.muted;
+                            }
+                            Text {
+                                text: "Súper";
+                                color: Prefs.super-react ? #ffffff : Theme.muted;
+                                font-weight: 700;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: eg.preferred-height;
+                eg := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 2px;
+                    // 9 por fila
+                    for row in ceil(AppState.emoji-items.length / 9): HorizontalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        for k in 9: Rectangle {
+                            property <int> idx: row * 9 + k;
+                            width: 38px;
+                            height: 38px;
+                            visible: self.idx < AppState.emoji-items.length;
+                            border-radius: 6px;
+                            background: em-ta.has-hover ? Theme.hover : transparent;
+                            Image {
+                                source: AppState.emoji-items[parent.idx].image;
+                                width: em-ta.has-hover ? 30px : 26px;
+                                height: self.width;
+                            }
+                            em-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.emoji-pick(AppState.emoji-items[parent.idx].key); }
+                            }
+                        }
+                    }
+                }
+            }
+            if AppState.emoji-items.length == 0: Text {
+                text: "No hay emojis con ese nombre";
+                color: Theme.faint;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

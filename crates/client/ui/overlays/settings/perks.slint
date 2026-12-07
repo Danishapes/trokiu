@@ -1,0 +1,101 @@
+// "Todo incluido": lo que trae Trokiu sin pagar nada.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, Btn } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { SetNote } from "common.slint";
+
+export component SettingsPerks inherits VerticalLayout {
+    spacing: 14px;
+    Rectangle {
+        border-radius: 14px;
+        background: Theme.accent-grad;
+        height: hero.preferred-height;
+        hero := HorizontalLayout {
+            padding: 20px;
+            spacing: 16px;
+            Icon {
+                icon: Icons.sparkles;
+                size: 40px;
+                tint: #ffffff;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: "Todo incluido, sin pagar nada";
+                    color: #ffffff;
+                    font-size: 20px;
+                    font-weight: 900;
+                }
+                Text {
+                    text: "Todo esto viene con Trokiu desde el primer día, para todos.";
+                    color: #ffffffdd;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    for p[i] in [
+        { t: "Archivos de hasta 4 GB", d: "Manda videos, juegos o proyectos enteros sin comprimir.", tab: -1 },
+        { t: "Emojis de tus servidores en cualquier chat", d: "Usa los emojis de un servidor en otro servidor o por privado.", tab: -1 },
+        { t: "Súper reacciones", d: "Reacciones grandes y animadas, sin límite. Actívalas en el selector de reacciones.", tab: -1 },
+        { t: "Pantalla en 1080p y 1440p a 60 fps", d: "Elige la calidad en Voz y video.", tab: 1 },
+        { t: "Mensajes de hasta 4000 caracteres", d: "Escribe todo lo que quieras en un solo mensaje.", tab: -1 },
+        { t: "Banner, color y foto por servidor", d: "Personaliza tu perfil completo y usa una foto distinta en cada servidor.", tab: 0 },
+        { t: "Fotos de perfil animadas", d: "Sube un GIF como foto y se mueve.", tab: 0 },
+        { t: "Temas de colores e ícono de la app", d: "Temas completos, 10 colores para toda la app y el ícono a juego.", tab: 4 },
+        { t: "Mesa de sonidos de todos tus servidores", d: "Usa los sonidos de cualquiera de tus servidores en cualquier llamada, incluso por privado.", tab: -1 },
+    ]: ta := TouchArea {
+        height: row.preferred-height;
+        mouse-cursor: p.tab >= 0 ? pointer : default;
+        clicked => {
+            if (p.tab >= 0) {
+                AppState.settings-tab = p.tab;
+            }
+        }
+        Rectangle {
+            border-radius: 10px;
+            background: ta.has-hover && p.tab >= 0 ? Theme.hover : Theme.bg-1;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+        row := HorizontalLayout {
+            padding: 14px;
+            spacing: 14px;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: Theme.accent.with-alpha(0.16);
+                Icon {
+                    icon: Icons.check;
+                    size: 18px;
+                    tint: Theme.accent;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text {
+                    text: p.t;
+                    color: Theme.text;
+                    font-weight: 700;
+                }
+                Text {
+                    text: p.d;
+                    color: Theme.faint;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+            if p.tab >= 0: VerticalLayout {
+                alignment: center;
+                Icon {
+                    icon: Icons.chevron-right;
+                    size: 16px;
+                    tint: Theme.faint;
+                }
+            }
+        }
+    }
+}

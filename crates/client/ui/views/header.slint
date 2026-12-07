@@ -1,0 +1,277 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+export component HeaderVoice inherits HorizontalLayout {
+    spacing: 8px;
+    horizontal-stretch: 1;
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            icon: Icons.volume;
+            tint: Theme.ok;
+            size: 22px;
+        }
+    }
+    Text {
+        text: AppState.voice-channel-name;
+        color: Theme.text;
+        font-weight: 800;
+        font-family: Theme.display-font;
+        font-size: Theme.title-size(16px);
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.message;
+            tip: "Ver el chat";
+            clicked => { AppState.voice-view = false; }
+        }
+    }
+}
+
+export component HeaderChannel inherits HorizontalLayout {
+    spacing: 8px;
+    horizontal-stretch: 1;
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            icon: Icons.hash;
+            tint: Theme.faint;
+            size: 22px;
+        }
+    }
+    Text {
+        text: AppState.chat-title;
+        color: Theme.text;
+        font-weight: 800;
+        font-family: Theme.display-font;
+        font-size: Theme.title-size(16px);
+        vertical-alignment: center;
+        horizontal-stretch: AppState.chat-topic == "" ? 1 : 0;
+        overflow: elide;
+    }
+    if AppState.chat-topic != "": Rectangle {
+        width: 1px;
+        height: 22px;
+        y: (parent.height - self.height) / 2;
+        background: Theme.border;
+    }
+    if AppState.chat-topic != "": Text {
+        text: AppState.chat-topic;
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.pin;
+            tip: "Mensajes fijados";
+            active: AppState.side-panel == 1;
+            clicked => { AppState.open-pins(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.users;
+            tip: "Lista de miembros";
+            active: AppState.show-members && AppState.side-panel == 0;
+            clicked => {
+                if (AppState.side-panel != 0) {
+                    AppState.side-panel = 0;
+                    AppState.show-members = true;
+                } else {
+                    AppState.show-members = !AppState.show-members;
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Input {
+            width: 220px;
+            height: 32px;
+            font-size: 13px;
+            text <=> AppState.search-query;
+            placeholder: "Buscar en " + AppState.guild-name;
+            accepted => { AppState.run-search(self.text); }
+        }
+    }
+}
+
+export component HeaderDm inherits HorizontalLayout {
+    spacing: 10px;
+    horizontal-stretch: 1;
+    VerticalLayout {
+        alignment: center;
+        Avatar {
+            size: 28px;
+            src: AppState.dm-peer.avatar;
+            has-src: AppState.dm-peer.has-avatar;
+            initial: AppState.dm-peer.initial;
+            tint: AppState.dm-peer.color;
+            status: AppState.dm-peer.status;
+            ring: Theme.bg-2;
+        }
+    }
+    Text {
+        text: AppState.dm-peer.name;
+        color: Theme.text;
+        font-weight: 800;
+        font-family: Theme.display-font;
+        font-size: Theme.title-size(16px);
+        vertical-alignment: center;
+    }
+    Text {
+        text: AppState.dm-peer.status-text != "" ? AppState.dm-peer.status-text : Sts.label(AppState.dm-peer.status);
+        color: Theme.faint;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.phone;
+            tip: "Iniciar llamada";
+            clicked => { AppState.call-dm(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: AppState.dm-muted ? Icons.bell-off : Icons.bell;
+            tip: AppState.dm-muted ? "Activar avisos" : "Silenciar avisos";
+            active: AppState.dm-muted;
+            clicked => { AppState.channel-toggle-mute(AppState.current-dm); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.inbox;
+            tip: "Bandeja de entrada";
+            active: AppState.side-panel == 4;
+            clicked => { AppState.open-inbox(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.pin;
+            tip: "Mensajes fijados";
+            active: AppState.side-panel == 1;
+            clicked => { AppState.open-pins(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Input {
+            width: 200px;
+            height: 32px;
+            font-size: 13px;
+            text <=> AppState.search-query;
+            placeholder: "Buscar";
+            accepted => { AppState.run-search(self.text); }
+        }
+    }
+}
+
+export component HeaderFriends inherits HorizontalLayout {
+    spacing: 8px;
+    horizontal-stretch: 1;
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            icon: Icons.users;
+            tint: Theme.faint;
+            size: 22px;
+        }
+    }
+    Text {
+        text: "Amigos";
+        color: Theme.text;
+        font-weight: 800;
+        font-family: Theme.display-font;
+        font-size: Theme.title-size(16px);
+        vertical-alignment: center;
+    }
+    Rectangle {
+        width: 1px;
+        height: 24px;
+        background: Theme.border;
+    }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            spacing: 4px;
+            Tab {
+                text: "En línea";
+                active: AppState.home-tab == 0;
+                clicked => { AppState.home-tab = 0; }
+            }
+            Tab {
+                text: "Todos";
+                active: AppState.home-tab == 1;
+                clicked => { AppState.home-tab = 1; }
+            }
+            Tab {
+                text: "Pendientes";
+                active: AppState.home-tab == 2;
+                badge: AppState.pending-count;
+                clicked => { AppState.home-tab = 2; }
+            }
+            Rectangle {
+                height: 30px;
+                width: add-text.preferred-width + 24px;
+                border-radius: 7px;
+                background: AppState.home-tab == 3 ? transparent : Theme.ok;
+                add-text := Text {
+                    text: "Añadir amigo";
+                    color: AppState.home-tab == 3 ? Theme.ok : #0f2b1f;
+                    font-weight: 800;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        AppState.dialog-text = "";
+                        AppState.home-tab = 3;
+                    }
+                }
+            }
+        }
+    }
+    Rectangle { horizontal-stretch: 1; }
+}
+
+export component ContentHeader inherits Rectangle {
+    height: 54px;
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 12px;
+        spacing: 10px;
+        // Amigos
+        if AppState.view == 0 && AppState.current-dm < 0 && !AppState.voice-view: HeaderFriends { }
+        // Privado
+        if AppState.view == 0 && AppState.current-dm >= 0 && !AppState.voice-view: HeaderDm { }
+        // Canal
+        if AppState.view == 1 && !AppState.voice-view: HeaderChannel { }
+        // Sala de voz
+        if AppState.voice-view: HeaderVoice { }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.bg-0;
+    }
+}

@@ -1,0 +1,46 @@
+import { Theme, Icons } from "../theme.slint";
+import { Icon } from "../widgets.slint";
+import { AppState } from "../core/state.slint";
+
+// Versión nueva disponible: barra arriba de toda la ventana.
+// Va dentro del layout, así empuja el contenido hacia abajo en vez de taparlo.
+export component UpdateBar inherits Rectangle {
+    height: 36px;
+    background: Theme.accent-grad;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        Icon {
+            icon: Icons.download;
+            size: 16px;
+            tint: #ffffff;
+        }
+        Text {
+            text: AppState.updating ? "Bajando Trokiu " + AppState.update-version + "…" : "Trokiu " + AppState.update-version + " está lista";
+            color: #ffffff;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        if !AppState.updating: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: label.preferred-width + 24px;
+                height: 24px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: #ffffff;
+                background: ta.has-hover ? #ffffff33 : transparent;
+                label := Text {
+                    text: "Actualizar ahora";
+                    color: #ffffff;
+                    font-size: 12px;
+                    font-weight: 700;
+                }
+                ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { AppState.do-update(); }
+                }
+            }
+        }
+    }
+}

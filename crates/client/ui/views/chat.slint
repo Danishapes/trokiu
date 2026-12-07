@@ -1,0 +1,274 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { CallPanel } from "call-panel.slint";
+
+export component ChatArea inherits VerticalLayout {
+    public function scroll-to-bottom() {
+        msgs.content-y = min(0px, msgs.visible-height - msgs.content-height);
+    }
+
+    // ¿Está el usuario leyendo lo último? (si no, no lo movemos al llegar algo nuevo)
+    public pure function near-bottom() -> bool {
+        return msgs.content-y <= msgs.visible-height - msgs.content-height + 120px;
+    }
+
+    // Ir a un mensaje (fila i de n): primero un cálculo aproximado; la fila,
+    // cuando aparece, se acomoda exacto (ver "target" abajo)
+    public function scroll-to-row(i: int, n: int) {
+        msgs.content-y = max(min(0px, msgs.visible-height - msgs.content-height), min(0px, -msgs.content-height * i / max(n, 1) + msgs.visible-height / 3));
+    }
+
+    function center-row(y: length) {
+        msgs.content-y = max(min(0px, msgs.visible-height - msgs.content-height), min(0px, -y + msgs.visible-height / 3));
+    }
+
+    public function focus-composer() {
+        composer.focus-input();
+    }
+
+    visible: !AppState.voice-view && AppState.chat-kind > 0;
+    horizontal-stretch: self.visible ? 1 : 0;
+    max-width: self.visible ? 100000px : 0px;
+    min-width: 0px;
+    // Llamada del privado o grupo abierto
+    if AppState.call-here && AppState.chat-kind == 2: CallPanel { }
+    if AppState.has-more: HorizontalLayout {
+        alignment: center;
+        padding-top: 8px;
+        Btn {
+            kind: 1;
+            height: 30px;
+            text: "Cargar mensajes anteriores";
+            clicked => { AppState.load-older(); }
+        }
+    }
+    msgs := ListView {
+        vertical-stretch: 1;
+        for m in AppState.messages: MessageRow {
+            m: m;
+            flash: AppState.goto-id == m.id;
+            goto-reply => { AppState.goto-message(m.reply-id); }
+            // Esta es la fila a la que se quiere ir: se deja a un tercio de la altura
+            property <bool> target: AppState.goto-id == m.id;
+            init => { if (self.target) { root.center-row(self.y); } }
+            changed target => { if (self.target) { root.center-row(self.y); } }
+            join-call => { AppState.call-dm(); }
+            picker-open: AppState.picker-msg == m.id;
+            react(code) => {
+                AppState.picker-msg = -1;
+                AppState.react(m.id, code);
+            }
+            toggle-picker => { AppState.picker-msg = AppState.picker-msg == m.id ? -1 : m.id; }
+            reply => { AppState.start-reply(m.id); }
+            edit => { AppState.start-edit(m.id); }
+            delete => { AppState.delete-message(m.id); }
+            copy => { AppState.copy-message(m.id); }
+            pin => { AppState.pin-message(m.id); }
+            menu(x, y) => { AppState.open-ctx("message", m.id, x, y); }
+            open-attachment-at(i) => { AppState.open-attachment-at(m.id, i); }
+            open-thread => { AppState.open-thread(m.id); }
+            more-reactions => {
+                AppState.picker-msg = -1;
+                AppState.more-reactions(m.id);
+            }
+            open-attachment => { AppState.open-attachment(m.id); }
+            open-link(url) => { AppState.open-link(url); }
+            profile => { AppState.message-profile(m.id); }
+        }
+    }
+    // Subiendo archivos
+    if AppState.uploading: HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-bottom: 6px;
+        Rectangle {
+            height: 40px;
+            border-radius: 9px;
+            background: Theme.bg-1;
+            Rectangle {
+                x: 0;
+                width: parent.width * clamp(AppState.upload-progress, 0, 1);
+                border-radius: 9px;
+                background: Theme.accent.with-alpha(0.22);
+                animate width { duration: Theme.reduce-motion ? 0ms : 200ms; }
+            }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 10px;
+                Icon {
+                    icon: Icons.paperclip;
+                    size: 16px;
+                    tint: Theme.accent;
+                }
+                Text {
+                    text: AppState.upload-text;
+                    color: Theme.text;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: round(AppState.upload-progress * 100) + " %";
+                    color: Theme.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    // Respondiendo / editando
+    if AppState.reply-active || AppState.edit-active: Rectangle {
+        height: 34px;
+        HorizontalLayout {
+            padding-left: 22px;
+            padding-right: 22px;
+            Rectangle {
+                border-top-left-radius: 9px;
+                border-top-right-radius: 9px;
+                background: Theme.bg-1;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 6px;
+                    spacing: 8px;
+                    Icon {
+                        icon: AppState.edit-active ? Icons.pencil : Icons.reply;
+                        size: 15px;
+                        tint: Theme.accent;
+                    }
+                    Text {
+                        text: AppState.edit-active ? "Editando tu mensaje" : "Respondiendo a " + AppState.reply-author;
+                        color: Theme.muted;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            width: 26px;
+                            height: 26px;
+                            icon: Icons.x;
+                            tip: "Cancelar";
+                            tip-above: true;
+                            icon-size: 15px;
+                            clicked => { AppState.cancel-compose(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Caja de texto
+    HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        padding-bottom: 4px;
+        Rectangle {
+            height: 52px;
+            border-radius: AppState.reply-active || AppState.edit-active ? 0px : 12px;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            background: Theme.bg-3;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 6px;
+                if AppState.can-attach: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: AppState.uploading ? Icons.refresh : Icons.paperclip;
+                        tip: "Adjuntar archivo";
+                        tip-above: true;
+                        icon-size: 20px;
+                        clicked => { AppState.attach-file(); }
+                    }
+                }
+                composer := Input {
+                    horizontal-stretch: 1;
+                    height: 50px;
+                    fill: transparent;
+                    border-width: 0px;
+                    font-size: 15px;
+                    text <=> AppState.draft;
+                    placeholder: AppState.chat-kind == 2 ? "Mensaje para @" + AppState.dm-peer.name : "Escribe en #" + AppState.chat-title;
+                    edited => {
+                        if (self.text != "") {
+                            AppState.typing();
+                        }
+                        AppState.draft-changed(self.text);
+                    }
+                    accepted => {
+                        if (self.text != "") {
+                            AppState.send-message(self.text);
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.smile;
+                        tip: "Emojis";
+                        tip-above: true;
+                        icon-size: 20px;
+                        active: AppState.emoji-open;
+                        clicked => { AppState.open-emoji-composer(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.send;
+                        tip: "Enviar";
+                        tip-above: true;
+                        icon-size: 20px;
+                        tint: AppState.draft != "" ? Theme.accent : Theme.faint;
+                        clicked => {
+                            if (AppState.draft != "") {
+                                AppState.send-message(AppState.draft);
+                            }
+                        }
+                    }
+                }
+            }
+            // Sin permiso para escribir (o aislado): se tapa la caja
+            if !AppState.can-send: Rectangle {
+                border-radius: 12px;
+                background: Theme.bg-3;
+                TouchArea { }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    spacing: 10px;
+                    Icon {
+                        icon: Icons.lock;
+                        size: 18px;
+                        tint: Theme.faint;
+                    }
+                    Text {
+                        text: AppState.send-block;
+                        color: Theme.faint;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 26px;
+        height: 22px;
+        Text {
+            text: AppState.typing-text;
+            color: Theme.muted;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}

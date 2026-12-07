@@ -1,0 +1,138 @@
+// Piezas que comparten todas las páginas de Ajustes.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, Switch, SectionTitle } from "../../widgets.slint";
+
+/// Una opción con su explicación y un interruptor a la derecha.
+export component SetSwitch inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> desc;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    spacing: 14px;
+    opacity: root.enabled ? 1 : 0.5;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        if root.desc != "": Text {
+            text: root.desc;
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Switch {
+            on: root.on;
+            toggled(v) => {
+                if (root.enabled) {
+                    root.toggled(v);
+                }
+            }
+        }
+    }
+}
+
+/// Elegir una entre varias.
+export component SetChoice inherits VerticalLayout {
+    in property <[{ t: string, d: string }]> options;
+    in property <int> selected;
+    callback picked(int);
+    spacing: 6px;
+    for o[i] in root.options: ta := TouchArea {
+        height: row.preferred-height;
+        mouse-cursor: pointer;
+        clicked => { root.picked(i); }
+        Rectangle {
+            border-radius: 8px;
+            background: root.selected == i ? Theme.active : ta.has-hover ? Theme.hover : Theme.bg-3;
+        }
+        row := HorizontalLayout {
+            padding: 10px;
+            padding-left: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    border-width: 2px;
+                    border-color: root.selected == i ? Theme.accent : Theme.faint;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        border-radius: 5px;
+                        background: root.selected == i ? Theme.accent : transparent;
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: o.t;
+                    color: Theme.text;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                if o.d != "": Text {
+                    text: o.d;
+                    color: Theme.faint;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+/// Línea que separa grupos de opciones.
+export component SetSep inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
+}
+
+/// Título de un grupo dentro de una página.
+export component SetHead inherits Text {
+    color: Theme.text;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/// Aviso suave dentro de una página.
+export component SetNote inherits Rectangle {
+    in property <string> text;
+    in property <image> icon: Icons.info;
+    in property <color> tint: Theme.accent;
+    border-radius: 8px;
+    background: root.tint.with-alpha(0.10);
+    border-width: 1px;
+    border-color: root.tint.with-alpha(0.35);
+    height: l.preferred-height;
+    l := HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Icon {
+            icon: root.icon;
+            size: 18px;
+            tint: root.tint;
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+    }
+}

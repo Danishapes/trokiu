@@ -1,0 +1,58 @@
+import { ListView, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Sts, Icons, Emo } from "../theme.slint";
+import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+
+// Pantalla completa (un video)
+export component FullscreenVideo inherits Rectangle {
+    if AppState.fullscreen: Rectangle {
+        background: #000000;
+        FocusScope {
+            init => { self.focus(); }
+            key-pressed(e) => {
+                if (e.text == Key.Escape) {
+                    AppState.toggle-fullscreen();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        if AppState.focus-tile >= 0 && AppState.focus-tile < AppState.tiles.length: VideoTileView {
+            width: parent.width;
+            height: parent.height;
+            t: AppState.tiles[AppState.focus-tile];
+            border-radius: 0;
+            border-width: 0;
+        }
+        exit-fs := Rectangle {
+            x: parent.width - self.width - 20px;
+            y: 20px;
+            width: exit-row.preferred-width + 24px;
+            height: 40px;
+            border-radius: 10px;
+            background: exit-ta.has-hover ? #000000e0 : #00000099;
+            exit-row := HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+                Icon {
+                    icon: Icons.minimize;
+                    size: 18px;
+                    tint: #ffffff;
+                }
+                Text {
+                    text: "Salir (Esc)";
+                    color: #ffffff;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+            }
+            exit-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { AppState.toggle-fullscreen(); }
+            }
+        }
+    }
+}
