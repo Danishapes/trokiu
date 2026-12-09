@@ -227,6 +227,7 @@ impl State {
     }
 
     pub(super) fn apply_devices(&mut self) {
+        audio::set_preferred_output(self.cfg.output_device.clone());
         let _ = self.voice_tx.send(VoiceCmd::SetDevices {
             input: self.cfg.input_device.clone(),
             output: self.cfg.output_device.clone(),

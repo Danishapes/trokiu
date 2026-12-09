@@ -41,7 +41,7 @@ fn play_event(event: theme_sounds::Event, notes: Vec<(f32, u32)>, volume: f32) {
         return;
     }
     let _ = thread::Builder::new().name("trokiu-sonido".into()).spawn(move || {
-        let Ok(out) = audio::open_output(None) else { return };
+        let Ok(out) = audio::open_preferred_output() else { return };
         // Si el tema no tiene uno propio, el de siempre
         let Some(samples) = theme_sounds::render(event, mode, out.rate as f32) else {
             drop(out);
@@ -76,7 +76,7 @@ fn allowed(s: Sound) -> bool {
 /// Notas: (frecuencia Hz, duración ms). Frecuencia 0 = silencio.
 fn play(notes: Vec<(f32, u32)>, volume: f32) {
     let _ = thread::Builder::new().name("trokiu-sonido".into()).spawn(move || {
-        let Ok(out) = audio::open_output(None) else { return };
+        let Ok(out) = audio::open_preferred_output() else { return };
         let rate = out.rate as f32;
         let mut samples = Vec::new();
         for (freq, ms) in &notes {

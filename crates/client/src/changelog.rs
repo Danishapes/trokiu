@@ -10,6 +10,16 @@ pub struct Release {
 
 pub const RELEASES: &[Release] = &[
     Release {
+        version: "0.9.11",
+        date: "8 de diciembre de 2026",
+        title: "El sonido sale por donde debe",
+        items: &[
+            "Si tu corneta o audífonos bluetooth se desconectan y vuelven, Trokiu vuelve a sonar por ellos solo, sin salir de la llamada.",
+            "Lo mismo si cambias la salida de Windows en plena llamada.",
+            "Los avisos, el timbre y los sonidos de entrar y salir ahora suenan por la salida que elegiste en Ajustes, no siempre por la de Windows.",
+        ],
+    },
+    Release {
         version: "0.9.10",
         date: "6 de diciembre de 2026",
         title: "Cancelación de eco",

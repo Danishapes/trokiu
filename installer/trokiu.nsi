@@ -4,7 +4,7 @@ Unicode true
 
 !define APP "Trokiu"
 !ifndef VERSION
-  !define VERSION "0.9.10"
+  !define VERSION "0.9.11"
 !endif
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\Trokiu"
 

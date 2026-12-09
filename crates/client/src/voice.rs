@@ -233,11 +233,20 @@ async fn run_session(
     tick.set_missed_tick_behavior(MissedTickBehavior::Burst);
     let mut ping = tokio::time::interval(Duration::from_secs(2));
     let mut buf = vec![0u8; 1500];
+    // Si el bluetooth se desconecta o Windows cambia de salida, se sigue al
+    // dispositivo que toca en vez de quedarse pegado al de antes
+    let mut dev_check = tokio::time::interval(Duration::from_secs(2));
+    dev_check.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
     let next = loop {
         let udp = net.as_ref().and_then(|n| n.udp.clone());
         tokio::select! {
             _ = tick.tick() => eng.tick(net.as_mut(), prefs, emit),
+            _ = dev_check.tick() => {
+                if eng.output.stale(prefs.output.as_deref()) {
+                    let _ = eng.reopen_output(prefs);
+                }
+            }
             _ = ping.tick() => {
                 if let Some(n) = net.as_mut() {
                     send_pings(n, emit);
@@ -300,12 +309,8 @@ async fn run_session(
                     }
                     if output != prefs.output {
                         prefs.output = output;
-                        match audio::open_output(prefs.output.as_deref()) {
-                            Ok(o) => {
-                                eng.down = Resampler::new(SAMPLE_RATE, o.rate);
-                                eng.output = o;
-                            }
-                            Err(e) => emit(VoiceEvent::Error(e)),
+                        if let Err(e) = eng.reopen_output(prefs) {
+                            emit(VoiceEvent::Error(e));
                         }
                     }
                 }
@@ -469,6 +474,14 @@ const GATE_RMS: f32 = 0.008; // ~ -42 dBFS sin supresión de ruido
 const PREROLL_FRAMES: usize = 2;
 
 impl Engine {
+    /// Vuelve a abrir los altavoces (cambio en Ajustes, o el dispositivo cambió).
+    fn reopen_output(&mut self, prefs: &Prefs) -> Result<(), String> {
+        let o = audio::open_output(prefs.output.as_deref())?;
+        self.down = Resampler::new(SAMPLE_RATE, o.rate);
+        self.output = o;
+        Ok(())
+    }
+
     fn new(input: Option<Input>, output: Output, me: u32, mic_test: bool) -> Self {
         let enc = voice_dsp::voice_encoder();
         let up = input.as_ref().map(|i| Resampler::new(i.rate, SAMPLE_RATE));

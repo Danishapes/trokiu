@@ -4,7 +4,10 @@
 
 use std::{
     collections::VecDeque,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use cpal::{
@@ -25,6 +28,35 @@ pub struct Output {
     _stream: cpal::Stream,
     pub ring: Ring,
     pub rate: u32,
+    /// Nombre del dispositivo donde de verdad está sonando.
+    device: String,
+    /// Windows avisó que el dispositivo se cayó (p. ej. bluetooth desconectado).
+    failed: Arc<AtomicBool>,
+}
+
+impl Output {
+    /// ¿Hay que reabrirlo? Pasa si el dispositivo se cayó o si ya no es el que
+    /// toca: con "Predeterminado del sistema" Windows cambió de salida (el
+    /// bluetooth se conectó o se fue), o el elegido volvió tras desconectarse.
+    pub fn stale(&self, wanted: Option<&str>) -> bool {
+        self.failed.load(Ordering::Relaxed) || pick(wanted, false).and_then(|d| d.name().ok()).is_some_and(|n| n != self.device)
+    }
+}
+
+/// Salida elegida en Ajustes (None = predeterminado). La usan también los
+/// avisos y timbres, no solo la voz.
+static PREFERRED_OUT: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn set_preferred_output(name: Option<String>) {
+    if let Ok(mut p) = PREFERRED_OUT.lock() {
+        *p = name;
+    }
+}
+
+/// Abre la salida elegida en Ajustes.
+pub fn open_preferred_output() -> Result<Output, String> {
+    let name = PREFERRED_OUT.lock().ok().and_then(|p| p.clone());
+    open_output(name.as_deref())
 }
 
 fn log_err(e: cpal::StreamError) {
@@ -59,6 +91,7 @@ fn build_out<T: SizedSample + Send + 'static>(
     dev: &cpal::Device,
     cfg: &cpal::StreamConfig,
     ring: Ring,
+    failed: Arc<AtomicBool>,
     conv: fn(f32) -> T,
 ) -> Result<cpal::Stream, cpal::BuildStreamError> {
     let ch = cfg.channels.max(1) as usize;
@@ -74,7 +107,10 @@ fn build_out<T: SizedSample + Send + 'static>(
                 }
             }
         },
-        log_err,
+        move |e| {
+            log_err(e);
+            failed.store(true, Ordering::Relaxed);
+        },
         None,
     )
 }
@@ -138,16 +174,19 @@ pub fn open_output(name: Option<&str>) -> Result<Output, String> {
     let rate = sup.sample_rate().0;
     let cfg: cpal::StreamConfig = sup.config();
     let ring: Ring = Arc::new(Mutex::new(VecDeque::with_capacity(rate as usize / 4)));
+    let failed = Arc::new(AtomicBool::new(false));
+    let f = failed.clone();
     let stream = match sup.sample_format() {
-        SampleFormat::F32 => build_out::<f32>(&dev, &cfg, ring.clone(), |x| x),
-        SampleFormat::I16 => build_out::<i16>(&dev, &cfg, ring.clone(), |x| (x * 32767.0) as i16),
-        SampleFormat::U16 => build_out::<u16>(&dev, &cfg, ring.clone(), |x| (x * 32767.0 + 32768.0) as u16),
-        SampleFormat::I32 => build_out::<i32>(&dev, &cfg, ring.clone(), |x| (x as f64 * 2147483647.0) as i32),
+        SampleFormat::F32 => build_out::<f32>(&dev, &cfg, ring.clone(), f, |x| x),
+        SampleFormat::I16 => build_out::<i16>(&dev, &cfg, ring.clone(), f, |x| (x * 32767.0) as i16),
+        SampleFormat::U16 => build_out::<u16>(&dev, &cfg, ring.clone(), f, |x| (x * 32767.0 + 32768.0) as u16),
+        SampleFormat::I32 => build_out::<i32>(&dev, &cfg, ring.clone(), f, |x| (x as f64 * 2147483647.0) as i32),
         other => return Err(format!("Formato de altavoz no soportado: {other:?}")),
     }
     .map_err(|e| format!("No se pudieron abrir los altavoces: {e}"))?;
     stream.play().map_err(|e| format!("No se pudo iniciar el audio: {e}"))?;
-    Ok(Output { _stream: stream, ring, rate })
+    let device = dev.name().unwrap_or_default();
+    Ok(Output { _stream: stream, ring, rate, device, failed })
 }
 
 /// Muestras a cada lado que mira el filtro al cambiar de frecuencia.
