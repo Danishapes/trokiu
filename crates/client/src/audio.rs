@@ -6,7 +6,7 @@ use std::{
     collections::VecDeque,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
 };
 
@@ -30,17 +30,35 @@ pub struct Output {
     pub rate: u32,
     /// Nombre del dispositivo donde de verdad está sonando.
     device: String,
-    /// Windows avisó que el dispositivo se cayó (p. ej. bluetooth desconectado).
-    failed: Arc<AtomicBool>,
+    /// Cómo va el dispositivo (lo escribe el hilo de audio de Windows).
+    health: Arc<Health>,
+    /// Vueltas del audio vistas en la revisión anterior.
+    seen: AtomicU32,
 }
 
 impl Output {
     /// ¿Hay que reabrirlo? Pasa si el dispositivo se cayó o si ya no es el que
     /// toca: con "Predeterminado del sistema" Windows cambió de salida (el
     /// bluetooth se conectó o se fue), o el elegido volvió tras desconectarse.
+    /// También si Windows dejó de pedirle audio (pasa al cambiar el bluetooth
+    /// entre estéreo y manos libres): se llama cada 2 s, y en ese tiempo el
+    /// audio da cientos de vueltas.
     pub fn stale(&self, wanted: Option<&str>) -> bool {
-        self.failed.load(Ordering::Relaxed) || pick(wanted, false).and_then(|d| d.name().ok()).is_some_and(|n| n != self.device)
+        let beats = self.health.beats.load(Ordering::Relaxed);
+        let stalled = self.seen.swap(beats, Ordering::Relaxed) == beats;
+        stalled
+            || self.health.failed.load(Ordering::Relaxed)
+            || pick(wanted, false).and_then(|d| d.name().ok()).is_some_and(|n| n != self.device)
     }
+}
+
+/// Lo que el hilo de audio de Windows cuenta de la salida.
+#[derive(Default)]
+struct Health {
+    /// Windows avisó que el dispositivo se cayó (p. ej. bluetooth desconectado).
+    failed: AtomicBool,
+    /// Vueltas del audio: si deja de subir, el dispositivo se quedó mudo.
+    beats: AtomicU32,
 }
 
 /// Salida elegida en Ajustes (None = predeterminado). La usan también los
@@ -91,13 +109,15 @@ fn build_out<T: SizedSample + Send + 'static>(
     dev: &cpal::Device,
     cfg: &cpal::StreamConfig,
     ring: Ring,
-    failed: Arc<AtomicBool>,
+    health: Arc<Health>,
     conv: fn(f32) -> T,
 ) -> Result<cpal::Stream, cpal::BuildStreamError> {
     let ch = cfg.channels.max(1) as usize;
+    let alive = health.clone();
     dev.build_output_stream(
         cfg,
         move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
+            alive.beats.fetch_add(1, Ordering::Relaxed);
             let mut q = ring.lock().ok();
             for frame in data.chunks_mut(ch) {
                 let s = q.as_mut().and_then(|q| q.pop_front()).unwrap_or(0.0).clamp(-1.0, 1.0);
@@ -109,7 +129,7 @@ fn build_out<T: SizedSample + Send + 'static>(
         },
         move |e| {
             log_err(e);
-            failed.store(true, Ordering::Relaxed);
+            health.failed.store(true, Ordering::Relaxed);
         },
         None,
     )
@@ -129,9 +149,37 @@ pub fn list_inputs() -> Vec<String> {
 pub fn list_outputs() -> Vec<String> {
     let mut v = vec![DEFAULT_DEVICE.to_owned()];
     if let Ok(devs) = cpal::default_host().output_devices() {
-        v.extend(devs.filter_map(|d| d.name().ok()));
+        let mut names: Vec<String> = devs.filter_map(|d| d.name().ok()).collect();
+        // Los de manos libres al final: casi nunca son los que se quieren
+        names.sort_by_key(|n| is_hands_free(n));
+        v.extend(names);
     }
     v
+}
+
+/// ¿Es el modo llamada (manos libres) de unos audífonos o corneta bluetooth?
+/// Ese modo suena en calidad de teléfono y, mientras está abierto, Windows
+/// calla todo lo que suena por el modo estéreo del mismo aparato.
+pub fn is_hands_free(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.contains("hands-free") || n.contains("handsfree") || n.contains("manos libres")
+}
+
+/// Aviso para Ajustes → Voz y video según los dispositivos elegidos.
+/// Recibe los nombres reales (ya resueltos con [`resolved_name`]).
+pub fn device_hint(input: Option<&str>, output: Option<&str>) -> &'static str {
+    if input.is_some_and(is_hands_free) {
+        "El micrófono del bluetooth pasa tus audífonos al modo llamada: todo suena en calidad de teléfono y se callan el juego y los demás programas. Si tienes otro micrófono, úsalo."
+    } else if output.is_some_and(is_hands_free) {
+        "Esta salida es el modo llamada del bluetooth: suena en calidad de teléfono y calla el juego y los demás programas. Elige la versión «Stereo» o «Predeterminado del sistema»."
+    } else {
+        ""
+    }
+}
+
+/// El dispositivo que de verdad se abriría con lo elegido (None = predeterminado).
+pub fn resolved_name(name: Option<&str>, input: bool) -> Option<String> {
+    pick(name, input).and_then(|d| d.name().ok())
 }
 
 fn pick(name: Option<&str>, input: bool) -> Option<cpal::Device> {
@@ -174,8 +222,8 @@ pub fn open_output(name: Option<&str>) -> Result<Output, String> {
     let rate = sup.sample_rate().0;
     let cfg: cpal::StreamConfig = sup.config();
     let ring: Ring = Arc::new(Mutex::new(VecDeque::with_capacity(rate as usize / 4)));
-    let failed = Arc::new(AtomicBool::new(false));
-    let f = failed.clone();
+    let health = Arc::new(Health::default());
+    let f = health.clone();
     let stream = match sup.sample_format() {
         SampleFormat::F32 => build_out::<f32>(&dev, &cfg, ring.clone(), f, |x| x),
         SampleFormat::I16 => build_out::<i16>(&dev, &cfg, ring.clone(), f, |x| (x * 32767.0) as i16),
@@ -186,7 +234,7 @@ pub fn open_output(name: Option<&str>) -> Result<Output, String> {
     .map_err(|e| format!("No se pudieron abrir los altavoces: {e}"))?;
     stream.play().map_err(|e| format!("No se pudo iniciar el audio: {e}"))?;
     let device = dev.name().unwrap_or_default();
-    Ok(Output { _stream: stream, ring, rate, device, failed })
+    Ok(Output { _stream: stream, ring, rate, device, health, seen: AtomicU32::new(0) })
 }
 
 /// Muestras a cada lado que mira el filtro al cambiar de frecuencia.
@@ -303,5 +351,17 @@ mod tests {
         assert!((level(44_100, 48_000, 1000.0) - 0.354).abs() < 0.02);
         // 23 kHz de 48 a 44,1 kHz: no cabe (máx. 22 kHz) y tiene que desaparecer
         assert!(level(48_000, 44_100, 23_000.0) < 0.05, "{}", level(48_000, 44_100, 23_000.0));
+    }
+
+    #[test]
+    fn warns_about_bluetooth_hands_free() {
+        let hf = "Auriculares con micrófono (X-GO Hands-Free AG Audio)";
+        let stereo = "Auriculares (X-GO Stereo)";
+        assert!(is_hands_free(hf) && is_hands_free("Headset (Buds Hands-Free)"));
+        assert!(!is_hands_free(stereo) && !is_hands_free("Altavoces (Realtek(R) Audio)"));
+        assert_eq!(device_hint(Some("Micrófono (USB)"), Some(stereo)), "");
+        assert!(device_hint(Some("Micrófono (USB)"), Some(hf)).contains("Stereo"));
+        // Con el micrófono del bluetooth el aviso es sobre el micrófono
+        assert!(device_hint(Some("Micrófono (X-GO Hands-Free AG Audio)"), Some(hf)).contains("micrófono"));
     }
 }

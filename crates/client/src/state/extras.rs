@@ -48,7 +48,7 @@ fn template_detail(t: &proto::GuildTemplate) -> String {
 /// sesión guardada) no: ahí no hay nada "nuevo" que contar.
 fn should_show_news(seen: Option<&str>, had_session: bool) -> bool {
     match seen {
-        Some(v) => v != changelog::CURRENT,
+        Some(v) => changelog::worth_showing(changelog::RELEASES, v),
         None => had_session,
     }
 }

@@ -28,7 +28,7 @@ la app usa unos **25–40 MB de RAM** con el chat abierto y el servidor unos **7
 
 **Voz y video**
 - Canales de voz y llamadas privadas o en grupo, con timbre y avisos de llamada perdida en el chat.
-- Cancelación de eco (quien usa parlantes no se oye a sí mismo de vuelta), filtro de ruido (RNNoise), volumen automático, pulsar para hablar y sensibilidad del micrófono.
+- Cancelación de eco acústico, filtro de ruido (RNNoise), volumen automático, pulsar para hablar y sensibilidad del micrófono.
 - Cámara y pantalla compartida hasta 1440p a 60 fps, con el sonido del PC.
 - Mesa de sonidos y volumen por persona.
 

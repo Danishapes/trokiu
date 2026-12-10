@@ -1,191 +1,223 @@
 //! Lo nuevo de cada versión: Ajustes → Novedades, y la hoja que sale una vez
 //! después de actualizar. La primera es la versión actual.
+//!
+//! Las notas son públicas: se escriben para cualquier usuario, en tono neutro.
+//! Las versiones que solo corrigen fallos llevan `notify: false` y no muestran
+//! la hoja (solo aparecen en la lista de Ajustes).
 
 pub struct Release {
     pub version: &'static str,
     pub date: &'static str,
     pub title: &'static str,
     pub items: &'static [&'static str],
+    /// ¿Muestra la hoja de novedades al actualizar?
+    pub notify: bool,
 }
 
 pub const RELEASES: &[Release] = &[
     Release {
+        version: "0.9.12",
+        date: "9 de diciembre de 2026",
+        title: "Correcciones de audio",
+        items: &[
+            "Audífonos bluetooth: el modo manos libres ya no silencia el sonido de los demás programas.",
+            "Recuperación automática cuando el dispositivo de salida deja de responder.",
+            "Aviso en Voz y video cuando un dispositivo puede afectar la calidad del sonido.",
+        ],
+        notify: false,
+    },
+    Release {
         version: "0.9.11",
         date: "8 de diciembre de 2026",
-        title: "El sonido sale por donde debe",
+        title: "Correcciones de audio",
         items: &[
-            "Si tu corneta o audífonos bluetooth se desconectan y vuelven, Trokiu vuelve a sonar por ellos solo, sin salir de la llamada.",
-            "Lo mismo si cambias la salida de Windows en plena llamada.",
-            "Los avisos, el timbre y los sonidos de entrar y salir ahora suenan por la salida que elegiste en Ajustes, no siempre por la de Windows.",
+            "El audio sigue al dispositivo de salida cuando se conecta, se desconecta o cambia en Windows durante una llamada.",
+            "Los sonidos de notificación usan la salida elegida en Ajustes.",
         ],
+        notify: false,
     },
     Release {
         version: "0.9.10",
         date: "6 de diciembre de 2026",
         title: "Cancelación de eco",
         items: &[
-            "Si usas parlantes en vez de audífonos, los demás ya no escuchan su propia voz desde tu micrófono.",
-            "Viene encendida; se puede apagar en Ajustes, Voz y video.",
+            "Cancelación de eco acústico: con altavoces, los demás participantes ya no escuchan su propia voz.",
+            "Activada por defecto; se puede desactivar en Ajustes → Voz y video.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.9",
         date: "4 de diciembre de 2026",
-        title: "Sonidos más suaves",
-        items: &[
-            "Tormenta vuelve a los sonidos de siempre.",
-            "Los sonidos de Pandemia, Bloques y Neón tropical ahora suenan al mismo volumen que los avisos normales.",
-        ],
+        title: "Ajustes de sonido",
+        items: &["Volumen de los sonidos de los temas igualado al de las notificaciones."],
+        notify: false,
     },
     Release {
         version: "0.9.8",
         date: "4 de diciembre de 2026",
-        title: "Sonidos de cada tema y el perfil en los privados",
+        title: "Sonidos de tema y perfil en mensajes directos",
         items: &[
-            "Cada tema de juego suena distinto: máquina de escribir y latidos en Pandemia, 8 bits en Bloques, sintetizador de los 80 en Neón tropical.",
-            "Al elegir un tema en Apariencia escuchas cómo suena.",
-            "El panel de la derecha de los privados muestra el perfil completo: banner, sobre mí, pronombres, desde cuándo y servidores en común, con los efectos del tema.",
+            "Los temas Pandemia, Bloques y Neón tropical tienen sonidos de notificación propios.",
+            "Vista previa del sonido al elegir un tema en Apariencia.",
+            "El panel lateral de los mensajes directos muestra el perfil completo: banner, descripción, pronombres, fecha de registro y servidores en común.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.7",
         date: "4 de diciembre de 2026",
-        title: "Temas de juego que cambian toda la app",
+        title: "Temas animados",
         items: &[
-            "Pandemia: sangre que gotea, manchas, luz que falla, monitor de latidos con tu estado y un zombi que pasa de vez en cuando.",
-            "Bloques: íconos pixelados, botones con relieve, nubes y cubos que se mueven, orbes de experiencia, un slime saltarín, corazones y nivel.",
-            "Neón tropical: atardecer, palmeras, cuadrícula de neón que avanza y letreros que parpadean.",
-            "Tormenta: nubes y anillo que se cierra, rayos, destellos de botín, barras de vida y escudo, y rareza en tu tarjeta (de Común a Legendario).",
-            "La tarjeta de perfil cambia con cada tema: marcos, brillos y efectos animados.",
+            "Los temas cambian la interfaz completa: íconos, botones, fondo animado y tarjeta de perfil.",
+            "Pandemia, Bloques, Neón tropical y Tormenta tienen animaciones y efectos propios.",
+            "Indicador de estado temático bajo tu nombre.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.6",
         date: "4 de diciembre de 2026",
-        title: "Temas de juegos y voz más clara",
+        title: "Temas nuevos y mejor calidad de voz",
         items: &[
-            "Temas que cambian todo: letras, esquinas y un dibujo de fondo propio. Bloques (estilo Minecraft), Neón tropical (estilo GTA 6), Pandemia (estilo Resident Evil) y el nuevo Tormenta (estilo Fortnite).",
-            "Tu voz sale con el doble de calidad (64 kbps).",
-            "Si se pierde un pedacito de audio en el camino, ahora se recupera en vez de cortarse.",
-            "Ya no se come el comienzo de las palabras al empezar a hablar.",
-            "Volumen automático: los micrófonos bajitos se oyen igual que los demás (se apaga en Voz y video).",
-            "Cuando hablan varios a la vez ya no se distorsiona, y los audífonos que no van a 48 kHz suenan más limpios.",
+            "Nuevo tema Tormenta y tipografías propias para cada tema.",
+            "Voz a 64 kbps con recuperación de paquetes perdidos.",
+            "Control automático de volumen del micrófono (se puede desactivar en Voz y video).",
+            "Mejor mezcla con varios participantes y remuestreo de mayor calidad.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.5",
         date: "3 de diciembre de 2026",
-        title: "Temas nuevos, plantillas y video más fluido",
+        title: "Plantillas, temas y video más fluido",
         items: &[
-            "Temas completos: Neón tropical, Bloques y Pandemia, además de Oscuro, Claro y Negro.",
+            "Temas Neón tropical, Bloques y Pandemia, además de Oscuro, Claro y Negro.",
             "Plantillas al crear un servidor: Juegos, Amigos, Estudio, Club, Creadores y Comunidad.",
-            "Clic en la cita de una respuesta para ir al mensaje original (también desde la búsqueda y los fijados).",
-            "El video y la pantalla compartida ya no se atrasan y se ven mejor cuando se pierde algún paquete.",
-            "Novedades: esta lista, en Ajustes, y una hoja como esta cada vez que Trokiu se actualiza.",
+            "Clic en una respuesta para ir al mensaje original (también desde la búsqueda y los fijados).",
+            "Menor retraso y mejor recuperación en video y pantalla compartida.",
+            "Sección Novedades en Ajustes.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.4",
         date: "3 de diciembre de 2026",
-        title: "Ajustes nuevos y todo incluido",
+        title: "Ajustes nuevos",
         items: &[
             "Ajustes a pantalla completa: privacidad, dispositivos, accesibilidad, atajos, idioma y hora, modo streamer y juegos.",
-            "Perfil completo: banner, color, pronombres, sobre mí y una foto distinta en cada servidor.",
-            "Emojis de cualquiera de tus servidores en todos los chats y súper reacciones.",
-            "Fotos de perfil animadas, 10 colores para la app y el ícono a juego.",
+            "Perfil completo: banner, color, pronombres, descripción y foto por servidor.",
+            "Emojis de cualquier servidor en todos los chats y súper reacciones.",
+            "Fotos de perfil animadas y colores de acento.",
             "Pantalla compartida hasta 1440p a 60 fps y mensajes de hasta 4000 caracteres.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.3",
         date: "3 de diciembre de 2026",
-        title: "Detalles",
+        title: "Mejoras de la interfaz",
         items: &[
-            "El aviso de versión nueva es una barra arriba de la ventana.",
-            "Trokiu se abre al prender la PC (lo puedes apagar en Ajustes → Sistema).",
-            "En la barra de servidores se ve si hay gente en voz o alguien transmitiendo.",
+            "Barra de actualización en la parte superior de la ventana.",
+            "Inicio con Windows (configurable en Ajustes → Sistema).",
+            "Indicadores de voz y transmisión en la barra de servidores.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9.2",
         date: "3 de diciembre de 2026",
-        title: "Llamadas por privado y mensajes sin leer",
+        title: "Llamadas privadas y mensajes sin leer",
         items: &[
-            "Las llamadas por privado y en grupo salen arriba del chat, con tono mientras esperas.",
-            "Avisos de llamada en el chat: cuánto duró, perdida o sin respuesta.",
-            "Los mensajes sin leer se guardan en el servidor: los ves igual en cualquier equipo.",
-            "Ayuda al pasar el ratón por los botones.",
+            "Panel de llamada en mensajes directos y grupos, con tono de espera.",
+            "Registro de llamadas en el chat: duración, perdidas y sin respuesta.",
+            "Mensajes sin leer sincronizados entre dispositivos.",
+            "Descripciones emergentes en los botones.",
         ],
+        notify: true,
     },
     Release {
         version: "0.9",
         date: "2 de diciembre de 2026",
-        title: "La app",
+        title: "Aplicación de escritorio",
         items: &[
-            "Ícono junto al reloj y Trokiu sigue abierto al cerrar la ventana.",
-            "Se actualiza sola.",
-            "Ctrl+K para saltar a cualquier canal, privado o amigo.",
-            "Temas Oscuro, Claro y Negro; verificación en 2 pasos; bloquear personas.",
+            "Ícono en la bandeja del sistema.",
+            "Actualizaciones automáticas.",
+            "Ctrl+K para saltar a cualquier canal, mensaje directo o amigo.",
+            "Temas Oscuro, Claro y Negro, verificación en dos pasos y bloqueo de usuarios.",
         ],
+        notify: true,
     },
     Release {
         version: "0.8",
         date: "2 de diciembre de 2026",
-        title: "Voz de verdad",
+        title: "Voz avanzada",
         items: &[
             "Pulsar para hablar y sensibilidad del micrófono.",
-            "Sonido de la PC al compartir pantalla y mesa de sonidos.",
-            "\"Jugando a…\" en tu perfil y grupos de hasta 10 personas.",
+            "Audio del sistema al compartir pantalla y mesa de sonidos.",
+            "Actividad de juego en el perfil y grupos de hasta 10 personas.",
         ],
+        notify: true,
     },
     Release {
         version: "0.7",
         date: "2 de diciembre de 2026",
         title: "Mensajes",
         items: &[
-            "Hasta 10 archivos por mensaje, emojis propios de cada servidor y selector de emojis.",
-            "Hilos, reenviar mensajes y menciones a todos o a un rol.",
+            "Hasta 10 archivos por mensaje, emojis personalizados y selector de emojis.",
+            "Hilos, reenvío de mensajes y menciones a todos o a un rol.",
         ],
+        notify: true,
     },
     Release {
         version: "0.6",
         date: "2 de diciembre de 2026",
         title: "Moderación",
         items: &[
-            "Roles con permisos, apodos, expulsar, banear y aislar.",
+            "Roles con permisos, apodos, expulsiones, baneos y aislamiento temporal.",
             "Categorías y canales privados por rol.",
         ],
+        notify: true,
     },
     Release {
         version: "0.5",
         date: "1 de diciembre de 2026",
-        title: "Archivos y avisos",
+        title: "Archivos y notificaciones",
         items: &[
             "Archivos de hasta 4 GB, arrastrar y pegar.",
-            "Avisos de Windows, número de mensajes en la barra de tareas y silenciar canales.",
-            "Fijar mensajes, buscar y vistas previas de enlaces.",
+            "Notificaciones de Windows, contador en la barra de tareas y canales silenciados.",
+            "Mensajes fijados, búsqueda y vistas previas de enlaces.",
         ],
+        notify: true,
     },
     Release {
         version: "0.4",
         date: "1 de diciembre de 2026",
-        title: "Amigos, privados y video",
+        title: "Amigos, mensajes directos y video",
         items: &[
-            "Amigos, mensajes privados y llamadas.",
+            "Amigos, mensajes directos y llamadas.",
             "Editar, responder y reaccionar a mensajes.",
-            "Cámara y compartir pantalla.",
+            "Cámara y pantalla compartida.",
         ],
+        notify: true,
     },
     Release {
         version: "0.3",
         date: "1 de diciembre de 2026",
         title: "Voz",
-        items: &["Canales de voz con filtro de ruido."],
+        items: &["Canales de voz con supresión de ruido."],
+        notify: true,
     },
 ];
 
 /// La versión de esta app (la de Cargo.toml).
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
+
+/// ¿Hay algo que contar desde la versión `seen`? Solo cuentan las versiones con
+/// `notify`: las de correcciones se instalan sin interrumpir.
+pub fn worth_showing(releases: &[Release], seen: &str) -> bool {
+    releases.iter().take_while(|r| r.version != seen).any(|r| r.notify)
+}
 
 #[cfg(test)]
 mod tests {
@@ -195,5 +227,12 @@ mod tests {
     fn newest_release_is_this_version() {
         assert_eq!(RELEASES[0].version, CURRENT, "falta la nota de esta versión en changelog.rs");
         assert!(RELEASES.iter().all(|r| !r.items.is_empty()));
+    }
+
+    #[test]
+    fn fix_releases_do_not_show_the_sheet() {
+        assert!(!worth_showing(RELEASES, "0.9.10"), "0.9.11 y 0.9.12 son solo correcciones");
+        assert!(worth_showing(RELEASES, "0.9.9"), "desde 0.9.9 hay cancelación de eco");
+        assert!(!worth_showing(RELEASES, CURRENT));
     }
 }

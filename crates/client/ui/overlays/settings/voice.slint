@@ -25,6 +25,38 @@ export component SettingsVoice inherits VerticalLayout {
             selected(v) => { AppState.set-output-device(v); }
         }
     }
+    if Prefs.device-hint != "": Rectangle {
+        background: #f0b23222;
+        border-color: #f0b232;
+        border-width: 1px;
+        border-radius: Theme.r(6px);
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: #f0b232;
+                    Text {
+                        text: "!";
+                        color: #1e1f22;
+                        font-weight: 800;
+                        font-size: 12px;
+                    }
+                }
+            }
+            Text {
+                text: Prefs.device-hint;
+                color: Theme.text;
+                font-size: 12px;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+    }
     HorizontalLayout {
         spacing: 14px;
         VerticalLayout {

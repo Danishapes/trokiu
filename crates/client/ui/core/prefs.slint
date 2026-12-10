@@ -135,6 +135,8 @@ export global Prefs {
     // v0.9.10: cancelación de eco
     in property <bool> aec: true;
     callback set-aec(bool);
+    // v0.9.12: aviso bajo los dispositivos (p. ej. el modo manos libres del bluetooth)
+    in property <string> device-hint;
 
     // ---------- Ícono de la app ----------
     in property <[image]> icon-variants;

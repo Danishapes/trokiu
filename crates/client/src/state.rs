@@ -321,6 +321,7 @@ pub fn init(
     let _ = s.voice_tx.send(VoiceCmd::SetAec(!s.cfg.no_aec));
     ui.global::<crate::Prefs>().set_aec(!s.cfg.no_aec);
     ui.global::<crate::Prefs>().set_agc(!s.cfg.no_agc);
+    s.fix_hands_free_output();
     crate::audio::set_preferred_output(s.cfg.output_device.clone());
     let _ = s.voice_tx.send(VoiceCmd::SetDevices { input: s.cfg.input_device.clone(), output: s.cfg.output_device.clone() });
     s.refresh_devices();

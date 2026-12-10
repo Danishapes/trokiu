@@ -235,7 +235,7 @@ async fn run_session(
     let mut buf = vec![0u8; 1500];
     // Si el bluetooth se desconecta o Windows cambia de salida, se sigue al
     // dispositivo que toca en vez de quedarse pegado al de antes
-    let mut dev_check = tokio::time::interval(Duration::from_secs(2));
+    let mut dev_check = tokio::time::interval_at(tokio::time::Instant::now() + Duration::from_secs(2), Duration::from_secs(2));
     dev_check.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
     let next = loop {

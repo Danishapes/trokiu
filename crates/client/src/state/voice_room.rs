@@ -233,9 +233,30 @@ impl State {
             output: self.cfg.output_device.clone(),
         });
         self.save_config();
+        self.show_device_hint();
+    }
+
+    /// La salida de manos libres del bluetooth con un micrófono que no es el
+    /// del bluetooth calla el juego y todo lo demás sin ganar nada: se vuelve
+    /// al predeterminado de Windows, que es el modo estéreo.
+    pub(super) fn fix_hands_free_output(&mut self) {
+        let out_hf = self.cfg.output_device.as_deref().is_some_and(audio::is_hands_free);
+        let mic = audio::resolved_name(self.cfg.input_device.as_deref(), true);
+        if out_hf && !mic.as_deref().is_some_and(audio::is_hands_free) {
+            self.cfg.output_device = None;
+            self.save_config();
+        }
+    }
+
+    fn show_device_hint(&self) {
+        let Some(ui) = self.ui() else { return };
+        let mic = audio::resolved_name(self.cfg.input_device.as_deref(), true);
+        let out = audio::resolved_name(self.cfg.output_device.as_deref(), false);
+        ui.global::<crate::Prefs>().set_device_hint(audio::device_hint(mic.as_deref(), out.as_deref()).into());
     }
 
     pub(super) fn refresh_devices(&self) {
+        self.show_device_hint();
         let Some(ui) = self.ui() else { return };
         let ins: Vec<SharedString> = audio::list_inputs().into_iter().map(Into::into).collect();
         let outs: Vec<SharedString> = audio::list_outputs().into_iter().map(Into::into).collect();
