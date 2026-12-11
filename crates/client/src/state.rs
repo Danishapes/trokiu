@@ -42,6 +42,7 @@ mod anim;
 mod goto;
 mod extras;
 mod dm_panel;
+mod voice_notes;
 use util::*;
 
 use crate::{
@@ -175,6 +176,7 @@ pub struct State {
     streamer: streamer::Streamer,
     goto: goto::Goto,
     dm_panel: dm_panel::DmPanel,
+    notes: voice_notes::Notes,
     hotkeys: hotkeys::Hotkeys,
     anims: anim::Anims,
 }
@@ -280,6 +282,7 @@ pub fn init(
         streamer: streamer::Streamer::new(),
         goto: goto::Goto::default(),
         dm_panel: dm_panel::DmPanel::default(),
+        notes: voice_notes::Notes::default(),
         hotkeys: hotkeys::Hotkeys::new(),
         anims: anim::Anims::new(),
     };

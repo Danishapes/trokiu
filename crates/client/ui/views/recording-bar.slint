@@ -1,0 +1,70 @@
+// Grabando una nota de voz: tapa la caja de texto con el tiempo, el volumen
+// del micrófono y los botones de descartar y enviar.
+import { Theme, Icons } from "../theme.slint";
+import { IconButton } from "../widgets.slint";
+import { AppState } from "../core/state.slint";
+
+export component RecordingBar inherits Rectangle {
+    border-radius: 12px;
+    background: Theme.bg-3;
+    TouchArea { }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 8px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.trash;
+                tip: "Descartar";
+                tip-above: true;
+                icon-size: 19px;
+                clicked => { AppState.stop-recording(false); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: Theme.dnd;
+            }
+        }
+        Text {
+            text: "Grabando  " + AppState.rec-time;
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        // Volumen del micrófono
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Rectangle {
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.bg-0;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(AppState.rec-level, 0, 1);
+                    border-radius: 3px;
+                    background: Theme.ok;
+                    animate width { duration: Theme.reduce-motion ? 0ms : 90ms; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.send;
+                tip: "Enviar nota de voz";
+                tip-above: true;
+                icon-size: 20px;
+                tint: Theme.accent;
+                clicked => { AppState.stop-recording(true); }
+            }
+        }
+    }
+}

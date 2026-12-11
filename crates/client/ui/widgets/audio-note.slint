@@ -1,0 +1,93 @@
+// Audio dentro de un mensaje: notas de voz y archivos mp3/wav/ogg.
+// Botón de reproducir/parar, barra de avance y duración.
+import { Theme, Icons } from "../theme.slint";
+import { MsgItem } from "items.slint";
+import { Icon } from "basic.slint";
+
+export component AudioNote inherits Rectangle {
+    in property <MsgItem> m;
+    in property <bool> playing;
+    in property <float> progress;
+    callback toggle();
+    callback open();
+    max-width: 360px;
+    height: 56px;
+    border-radius: 28px;
+    background: Theme.bg-3;
+    border-width: 1px;
+    border-color: root.playing ? Theme.accent.with-alpha(0.6) : Theme.border;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 16px;
+        spacing: 12px;
+        alignment: stretch;
+        VerticalLayout {
+            alignment: center;
+            play := Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                background: play-ta.has-hover ? Theme.accent.brighter(0.15) : Theme.accent;
+                Icon {
+                    icon: root.playing ? Icons.pause : Icons.play;
+                    size: 18px;
+                    tint: #ffffff;
+                }
+                play-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.toggle(); }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.m.attach-voice ? "Nota de voz" : root.m.attach-name;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            // Barra de avance
+            Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.bg-0;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(root.playing ? root.progress : 0, 0, 1);
+                    border-radius: 2px;
+                    background: Theme.accent;
+                    animate width { duration: Theme.reduce-motion ? 0ms : 100ms; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.m.attach-dur != "" ? root.m.attach-dur : root.m.attach-size;
+                color: Theme.muted;
+                font-size: 12px;
+            }
+        }
+        // Los archivos que no son notas de voz se pueden bajar
+        if !root.m.attach-voice: VerticalLayout {
+            alignment: center;
+            dl := Rectangle {
+                width: 24px;
+                height: 24px;
+                Icon {
+                    icon: Icons.download;
+                    size: 18px;
+                    tint: dl-ta.has-hover ? Theme.text : Theme.muted;
+                }
+                dl-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open(); }
+                }
+            }
+        }
+    }
+}

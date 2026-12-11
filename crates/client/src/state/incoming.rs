@@ -149,7 +149,7 @@ impl State {
             }
             _ => author,
         };
-        let mut text: String = m.content.chars().take(140).collect();
+        let mut text: String = proto::hide_spoilers(&m.content).chars().take(140).collect();
         if text.is_empty() {
             text = m.attachment.as_ref().map(|a| format!("Envió {}", a.name)).unwrap_or_default();
         }

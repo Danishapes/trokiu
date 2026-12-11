@@ -58,6 +58,12 @@ export global AppState {
     in property <string> reply-author;
     in property <bool> edit-active;
     in property <bool> uploading;
+    // Notas de voz: grabando (tiempo y volumen) y la que está sonando
+    in property <bool> recording;
+    in property <string> rec-time;
+    in property <float> rec-level;
+    in property <int> note-playing: -1;
+    in property <float> note-progress;
     in-out property <int> picker-msg: -1;
     // Mensaje al que se acaba de ir (respuesta, búsqueda o fijados): se ilumina un momento
     in property <int> goto-id: -1;
@@ -356,6 +362,10 @@ export global AppState {
     callback cancel-compose();
     callback react(int, string);
     callback attach-file();
+    callback start-recording();
+    // true = enviar · false = descartar
+    callback stop-recording(bool);
+    callback play-note(int);
     callback open-attachment(int);
     callback load-older();
     callback friend-add(string);

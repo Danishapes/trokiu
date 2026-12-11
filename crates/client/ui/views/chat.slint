@@ -5,6 +5,7 @@ import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxI
 import { AppState } from "../core/state.slint";
 import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
 import { CallPanel } from "call-panel.slint";
+import { RecordingBar } from "recording-bar.slint";
 
 export component ChatArea inherits VerticalLayout {
     public function scroll-to-bottom() {
@@ -51,6 +52,9 @@ export component ChatArea inherits VerticalLayout {
         for m in AppState.messages: MessageRow {
             m: m;
             flash: AppState.goto-id == m.id;
+            note-playing: AppState.note-playing == m.id;
+            note-progress: AppState.note-progress;
+            play-note => { AppState.play-note(m.id); }
             goto-reply => { AppState.goto-message(m.reply-id); }
             // Esta es la fila a la que se quiere ir: se deja a un tercio de la altura
             property <bool> target: AppState.goto-id == m.id;
@@ -220,7 +224,18 @@ export component ChatArea inherits VerticalLayout {
                         clicked => { AppState.open-emoji-composer(); }
                     }
                 }
-                VerticalLayout {
+                // Sin texto: el micrófono graba una nota de voz
+                if AppState.draft == "" && AppState.can-attach: VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.mic;
+                        tip: "Grabar nota de voz";
+                        tip-above: true;
+                        icon-size: 20px;
+                        clicked => { AppState.start-recording(); }
+                    }
+                }
+                if AppState.draft != "" || !AppState.can-attach: VerticalLayout {
                     alignment: center;
                     IconButton {
                         icon: Icons.send;
@@ -236,6 +251,8 @@ export component ChatArea inherits VerticalLayout {
                     }
                 }
             }
+            // Grabando una nota de voz: tapa la caja
+            if AppState.recording && AppState.can-send: RecordingBar { }
             // Sin permiso para escribir (o aislado): se tapa la caja
             if !AppState.can-send: Rectangle {
                 border-radius: 12px;

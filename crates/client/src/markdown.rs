@@ -3,7 +3,7 @@
 //! se parte en "trocitos" (palabras) con su estilo, y la interfaz los acomoda
 //! con un FlexboxLayout que salta de línea solo.
 //!
-//! **negrita**, *cursiva* / _cursiva_, __subrayado__, ~~tachado~~, `código`,
+//! **negrita**, *cursiva* / _cursiva_, __subrayado__, ~~tachado~~, `código`, ||spoiler||,
 //! ```bloques```, > citas, # títulos, enlaces, @menciones y :emojis: (en imagen).
 
 use trokiu_proto as proto;
@@ -17,6 +17,8 @@ pub struct Run {
     pub underline: bool,
     pub strike: bool,
     pub code: bool,
+    /// Tapado hasta que le den clic (`||texto||`).
+    pub spoiler: bool,
     pub mention: bool,
     pub link: String,
     /// Emoji: nombre incluido ("fire") o del servidor ("c:12").
@@ -106,12 +108,14 @@ enum Mark {
     Under,
     Strike,
     Italic,
+    Spoiler,
 }
 
 fn mark_at(chars: &[char], i: usize) -> Option<(Mark, usize)> {
     let c = chars[i];
     let next = chars.get(i + 1).copied();
     match (c, next) {
+        ('|', Some('|')) => Some((Mark::Spoiler, 2)),
         ('*', Some('*')) => Some((Mark::Bold, 2)),
         ('_', Some('_')) => Some((Mark::Under, 2)),
         ('~', Some('~')) => Some((Mark::Strike, 2)),
@@ -162,7 +166,7 @@ fn inline(text: &str, ctx: &Ctx) -> Vec<Run> {
     // 2) Recorrer y armar trocitos
     let mut runs: Vec<Run> = Vec::new();
     let mut cur = Run::default();
-    let (mut bold, mut italic, mut under, mut strike, mut code) = (false, false, false, false, false);
+    let (mut bold, mut italic, mut under, mut strike, mut code, mut spoiler) = (false, false, false, false, false, false);
     let mut ticks_seen = 0;
     let flush = |runs: &mut Vec<Run>, cur: &mut Run| {
         if !cur.text.is_empty() {
@@ -187,13 +191,14 @@ fn inline(text: &str, ctx: &Ctx) -> Vec<Run> {
                     Mark::Under => under = !under,
                     Mark::Strike => strike = !strike,
                     Mark::Italic => italic = !italic,
+                    Mark::Spoiler => spoiler = !spoiler,
                 }
                 i += len;
                 continue;
             }
         }
         if cur.text.is_empty() {
-            cur = Run { bold, italic, underline: under, strike, code, ..Default::default() };
+            cur = Run { bold, italic, underline: under, strike, code, spoiler, ..Default::default() };
         }
         cur.text.push(c);
         i += 1;
@@ -382,6 +387,17 @@ mod tests {
             // Marcas sueltas y snake_case: se quedan como texto
             let b = &blocks("precio 5*3 y mi_variable_x", c)[0];
             assert!(b.simple, "{:?}", b.runs);
+        });
+    }
+
+    #[test]
+    fn spoilers() {
+        with_ctx(|c| {
+            let b = &blocks("el final: ||todos mueren|| jaja || suelto", c)[0];
+            assert!(!b.simple);
+            let hidden: Vec<&str> = b.runs.iter().filter(|r| r.spoiler).map(|r| r.text.as_str()).collect();
+            assert_eq!(hidden, vec!["todos", "mueren"]);
+            assert!(b.runs.iter().any(|r| !r.spoiler && r.text == "||"));
         });
     }
 

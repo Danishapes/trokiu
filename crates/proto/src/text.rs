@@ -107,6 +107,22 @@ pub fn clean_topic(s: &str) -> Result<String, &'static str> {
     }
     Ok(s)
 }
+/// Tapa los spoilers (`||texto||`) para mostrarlos donde no se pueden destapar:
+/// notificaciones y citas. Un `||` sin pareja (cita recortada) tapa hasta el final.
+pub fn hide_spoilers(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for (i, part) in s.split("||").enumerate() {
+        if i % 2 == 0 {
+            out.push_str(part);
+        } else if !part.is_empty() {
+            out.push_str("▒▒▒▒");
+        } else {
+            out.push_str("||||");
+        }
+    }
+    out
+}
+
 /// ¿El mensaje menciona a este usuario? (@nombre, sin distinguir mayúsculas)
 pub fn mentions(content: &str, username: &str) -> bool {
     let needle = format!("@{}", username.to_lowercase());
@@ -120,6 +136,13 @@ pub fn mentions(content: &str, username: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spoilers_are_hidden() {
+        assert_eq!(hide_spoilers("el final: ||muere|| jaja"), "el final: ▒▒▒▒ jaja");
+        assert_eq!(hide_spoilers("recortado ||secre"), "recortado ▒▒▒▒");
+        assert_eq!(hide_spoilers("sin nada"), "sin nada");
+    }
 
     #[test]
     fn channel_names() {

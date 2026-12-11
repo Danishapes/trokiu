@@ -2,10 +2,15 @@
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "items.slint";
 import { Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle } from "basic.slint";
+import { AudioNote } from "audio-note.slint";
 
 /// Vista previa de un enlace, imagen o archivo, y los demás archivos.
 export component MsgMedia inherits VerticalLayout {
     in property <MsgItem> m;
+    // audio de este mensaje sonando
+    in property <bool> note-playing;
+    in property <float> note-progress;
+    callback play-note();
     callback open-attachment();
     callback open-attachment-at(int);
     callback open-link(string);
@@ -86,6 +91,13 @@ export component MsgMedia inherits VerticalLayout {
             mouse-cursor: pointer;
             clicked => { root.open-attachment(); }
         }
+    }
+    if root.m.attach-kind == 3: AudioNote {
+        m: root.m;
+        playing: root.note-playing;
+        progress: root.note-progress;
+        toggle => { root.play-note(); }
+        open => { root.open-attachment(); }
     }
     if root.m.attach-kind == 2: Rectangle {
         max-width: 380px;

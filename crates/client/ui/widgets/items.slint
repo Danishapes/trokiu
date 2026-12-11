@@ -21,6 +21,8 @@ export struct RunItem {
     underline: bool,
     strike: bool,
     code: bool,
+    // tapado hasta que le den clic
+    spoiler: bool,
     mention: bool,
     faint: bool,
     link: string,
@@ -80,6 +82,9 @@ export struct MsgItem {
     // "caduca en 2 días" / "guardado en tu PC" / "ya no está en el servidor"
     attach-note: string,
     attach-expired: bool,
+    // audio (attach-kind 3): duración ("0:12") y si es nota de voz
+    attach-dur: string,
+    attach-voice: bool,
     reactions: [ReactionItem],
     // separador de día encima ("Hoy", "Ayer", "30 de noviembre de 2026")
     day-label: string,

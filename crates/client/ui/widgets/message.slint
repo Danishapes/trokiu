@@ -45,10 +45,14 @@ component RunView inherits Rectangle {
     in property <RunItem> r;
     in property <length> size: Theme.chat-size;
     in property <color> base: Theme.text;
+    // spoilers del mensaje ya destapados
+    in property <bool> shown;
+    property <bool> covered: root.r.spoiler && !root.shown;
     callback link(string);
+    callback reveal();
     width: (root.r.is-emoji ? root.size + 6px : t.preferred-width + (root.r.code ? 8px : 0px)) + (root.r.space ? root.size * 0.28 : 0px);
     height: max(t.preferred-height, root.r.is-emoji ? root.size + 6px : 0px);
-    background: root.r.code ? Theme.bg-0 : root.r.mention ? Theme.accent.with-alpha(0.22) : transparent;
+    background: root.r.spoiler ? Theme.bg-3.with-alpha(0.5) : root.r.code ? Theme.bg-0 : root.r.mention ? Theme.accent.with-alpha(0.22) : transparent;
     border-radius: 4px;
     t := Text {
         x: root.r.code ? 4px : 0px;
@@ -80,14 +84,27 @@ component RunView inherits Rectangle {
         height: 1px;
         background: t.color;
     }
-    if root.r.link != "": TouchArea {
+    if root.r.link != "" && !root.covered: TouchArea {
         mouse-cursor: pointer;
         clicked => { root.link(root.r.link); }
+    }
+    // Spoiler tapado: un bloque oscuro; clic = destapar todos los del mensaje
+    if root.covered: Rectangle {
+        background: cover-ta.has-hover ? Theme.bg-3 : Theme.bg-0;
+        border-radius: 4px;
+        cover-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.reveal(); }
+        }
     }
 }
 
 export component MessageRow inherits VerticalLayout {
     in property <MsgItem> m;
+    // Spoilers destapados (vuelven a taparse si la fila pasa a otro mensaje)
+    property <bool> spoilers-shown;
+    property <int> shown-for: root.m.id;
+    changed shown-for => { root.spoilers-shown = false; }
     // aviso de llamada: botón "Unirse"
     callback join-call();
     in property <bool> picker-open;
@@ -97,6 +114,9 @@ export component MessageRow inherits VerticalLayout {
     // clic en la cita de la respuesta: ir al mensaje original
     callback goto-reply();
     in property <bool> flash;
+    in property <bool> note-playing;
+    in property <float> note-progress;
+    callback play-note();
     callback edit();
     callback delete();
     callback copy();
@@ -265,6 +285,8 @@ export component MessageRow inherits VerticalLayout {
                             r: r;
                             size: b.kind == 3 ? Theme.chat-size + 7px : b.kind == 4 ? Theme.chat-size + 3px : Theme.chat-size;
                             link(u) => { root.open-link(u); }
+                            shown: root.spoilers-shown;
+                            reveal => { root.spoilers-shown = true; }
                         }
                     }
                     if b.kind == 2: HorizontalLayout {
@@ -289,6 +311,8 @@ export component MessageRow inherits VerticalLayout {
                                 r: r;
                                 base: Theme.muted;
                                 link(u) => { root.open-link(u); }
+                                shown: root.spoilers-shown;
+                                reveal => { root.spoilers-shown = true; }
                             }
                         }
                     }
@@ -320,6 +344,9 @@ export component MessageRow inherits VerticalLayout {
                     m: root.m;
                     open-attachment => { root.open-attachment(); }
                     open-attachment-at(i) => { root.open-attachment-at(i); }
+                    note-playing: root.note-playing;
+                    note-progress: root.note-progress;
+                    play-note => { root.play-note(); }
                     open-link(u) => { root.open-link(u); }
                 }
                 if root.m.reactions.length > 0 || root.m.has-thread: MsgReactions {

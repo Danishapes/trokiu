@@ -11,6 +11,11 @@ use crate::audio::Resampler;
 const MAX_SECONDS: usize = 6;
 
 pub fn decode(bytes: Vec<u8>) -> Result<Vec<f32>, String> {
+    decode_limit(bytes, MAX_SECONDS)
+}
+
+/// Igual, pero con otro tope (las notas de voz y audios del chat duran más).
+pub fn decode_limit(bytes: Vec<u8>, max_seconds: usize) -> Result<Vec<f32>, String> {
     let bad = |_| "Ese sonido no se pudo leer (usa mp3, ogg o wav)".to_string();
     let mss = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
     let probed = symphonia::default::get_probe()
@@ -22,7 +27,7 @@ pub fn decode(bytes: Vec<u8>) -> Result<Vec<f32>, String> {
     let rate = track.codec_params.sample_rate.unwrap_or(48_000);
     let mut dec = symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default()).map_err(bad)?;
     let mut mono: Vec<f32> = Vec::new();
-    let limit = rate as usize * MAX_SECONDS;
+    let limit = rate as usize * max_seconds;
     while mono.len() < limit {
         let Ok(packet) = format.next_packet() else { break };
         if packet.track_id() != track_id {

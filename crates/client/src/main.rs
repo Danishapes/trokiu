@@ -8,6 +8,8 @@ mod clip;
 mod config;
 mod echo;
 mod echo_ref;
+mod ogg_opus;
+mod voice_note;
 mod emoji;
 mod images;
 mod loopback;
@@ -163,6 +165,15 @@ fn main() -> Result<(), slint::PlatformError> {
     });
     ui.global::<AppState>().on_attach_file(|| {
         state::with(|s| s.attach_file());
+    });
+    ui.global::<AppState>().on_start_recording(|| {
+        state::with(|s| s.start_recording());
+    });
+    ui.global::<AppState>().on_stop_recording(|send| {
+        state::with(|s| s.stop_recording(send));
+    });
+    ui.global::<AppState>().on_play_note(|id| {
+        state::with(|s| s.play_note(id as i64));
     });
     ui.global::<AppState>().on_open_attachment(|id| {
         state::with(|s| s.open_attachment(id as i64));

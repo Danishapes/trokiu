@@ -23,7 +23,8 @@ la app usa unos **25–40 MB de RAM** con el chat abierto y el servidor unos **7
 - Responder (clic en la cita para ir al mensaje original), editar, borrar, reenviar, fijar y buscar.
 - Reacciones y súper reacciones, emojis propios de cada servidor (usables en cualquier chat), hilos y menciones (`@persona`, `@rol`, `@everyone`).
 - Hasta 10 archivos por mensaje, de hasta 4 GB, arrastrando o pegando; vistas previas de enlaces.
-- Formato de texto: negrita, cursiva, código, citas y enlaces.
+- Formato de texto: negrita, cursiva, código, citas, enlaces y spoilers (`||texto||`).
+- Notas de voz grabadas desde la caja de texto, y audios (mp3, wav, ogg) que se reproducen en el chat.
 - Mensajes sin leer guardados en el servidor (iguales en cualquier equipo).
 
 **Voz y video**

@@ -155,6 +155,7 @@ impl State {
                         underline: r.underline,
                         strike: r.strike,
                         code: r.code,
+                        spoiler: r.spoiler,
                         mention: r.mention,
                         link: r.link.into(),
                         space: r.space,

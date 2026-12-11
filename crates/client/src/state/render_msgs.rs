@@ -57,6 +57,8 @@ impl State {
                         loaded = true;
                     }
                 }
+            } else if crate::voice_note::playable(&a.name) && !expired {
+                kind = 3;
             } else {
                 kind = 2;
             }
@@ -102,7 +104,7 @@ impl State {
             has_reply: m.reply.is_some(),
             reply_id: m.reply.as_ref().map(|r| r.id as i32).unwrap_or(-1),
             reply_author: m.reply.as_ref().map(|r| r.author.clone()).unwrap_or_default().into(),
-            reply_text: m.reply.as_ref().map(|r| r.snippet.clone()).unwrap_or_default().into(),
+            reply_text: m.reply.as_ref().map(|r| proto::hide_spoilers(&r.snippet)).unwrap_or_default().into(),
             attach_kind: kind,
             attach_image: img,
             attach_loaded: loaded,
@@ -112,6 +114,8 @@ impl State {
             attach_size: asize.into(),
             attach_note: note.into(),
             attach_expired: expired,
+            attach_dur: m.attachment.as_ref().and_then(|a| crate::voice_note::note_seconds(&a.name)).map(crate::voice_note::clock).unwrap_or_default().into(),
+            attach_voice: m.attachment.as_ref().is_some_and(|a| crate::voice_note::note_seconds(&a.name).is_some()),
             reactions: ModelRc::new(VecModel::from(reactions)),
             day_label: if new_day { day_label(m.created_at).into() } else { SharedString::new() },
             new_line,
@@ -183,6 +187,7 @@ impl State {
                 it.day_label = SharedString::new();
                 it.new_line = false;
                 it.time = fmt_time(m.created_at).into();
+                it.content = proto::hide_spoilers(&it.content).into();
                 it.place = match self.channel_name(m.channel_id) {
                     Some((n, ChannelKind::Text, _)) => format!("#{n}").into(),
                     _ => SharedString::new(),

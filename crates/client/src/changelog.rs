@@ -18,11 +18,14 @@ pub const RELEASES: &[Release] = &[
     Release {
         version: "0.9.13",
         date: "11 de diciembre de 2026",
-        title: "Mejor cancelación de eco",
+        title: "Notas de voz y spoilers",
         items: &[
+            "Notas de voz: con la caja de texto vacía, el botón del micrófono graba y envía un audio (hasta 5 minutos) con filtro de ruido.",
+            "Los audios del chat (notas de voz, mp3, wav y ogg) se reproducen dentro del mensaje.",
+            "Spoilers: el texto entre ||barras dobles|| queda tapado hasta que le das clic, y no se ve en las notificaciones ni en las citas.",
             "La cancelación de eco ahora quita del micrófono todo lo que suena en el PC (videos, música, juegos), no solo las voces de la llamada.",
         ],
-        notify: false,
+        notify: true,
     },
     Release {
         version: "0.9.12",
@@ -240,7 +243,8 @@ mod tests {
 
     #[test]
     fn fix_releases_do_not_show_the_sheet() {
-        assert!(!worth_showing(RELEASES, "0.9.10"), "0.9.11 y 0.9.12 son solo correcciones");
+        assert!(!worth_showing(&RELEASES[1..], "0.9.10"), "0.9.11 y 0.9.12 son solo correcciones");
+        assert!(worth_showing(RELEASES, "0.9.12"), "0.9.13 trae notas de voz");
         assert!(worth_showing(RELEASES, "0.9.9"), "desde 0.9.9 hay cancelación de eco");
         assert!(!worth_showing(RELEASES, CURRENT));
     }
