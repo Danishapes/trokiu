@@ -16,6 +16,15 @@ pub struct Release {
 
 pub const RELEASES: &[Release] = &[
     Release {
+        version: "0.9.13",
+        date: "11 de diciembre de 2026",
+        title: "Mejor cancelación de eco",
+        items: &[
+            "La cancelación de eco ahora quita del micrófono todo lo que suena en el PC (videos, música, juegos), no solo las voces de la llamada.",
+        ],
+        notify: false,
+    },
+    Release {
         version: "0.9.12",
         date: "9 de diciembre de 2026",
         title: "Correcciones de audio",

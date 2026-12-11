@@ -407,6 +407,9 @@ struct Engine {
     agc: Agc,
     /// Cancelación de eco (lo que suena por tus parlantes no vuelve por el micrófono).
     echo: crate::echo::EchoCanceller3,
+    /// Lo que suena por la salida del PC (videos, juegos…), para que el cancelador también lo quite.
+    echo_ref: Option<crate::echo_ref::EchoRef>,
+    ref_frame: Vec<f32>,
     /// Últimos pedazos codificados mientras no hablabas (salen al empezar).
     preroll: VecDeque<Vec<u8>>,
     seq: u32,
@@ -479,6 +482,9 @@ impl Engine {
         let o = audio::open_output(prefs.output.as_deref())?;
         self.down = Resampler::new(SAMPLE_RATE, o.rate);
         self.output = o;
+        if !self.mic_test {
+            self.echo_ref = crate::echo_ref::EchoRef::open(Some(self.output.device()));
+        }
         Ok(())
     }
 
@@ -486,6 +492,7 @@ impl Engine {
         let enc = voice_dsp::voice_encoder();
         let up = input.as_ref().map(|i| Resampler::new(i.rate, SAMPLE_RATE));
         let down = Resampler::new(SAMPLE_RATE, output.rate);
+        let echo_ref = if mic_test { None } else { crate::echo_ref::EchoRef::open(Some(output.device())) };
         Self {
             input,
             output,
@@ -497,6 +504,8 @@ impl Engine {
             denoise: DenoiseState::new(),
             agc: Agc::new(),
             echo: crate::echo::EchoCanceller3::new(),
+            echo_ref,
+            ref_frame: Vec::new(),
             preroll: VecDeque::new(),
             seq: 0,
             hang: 0,
@@ -675,7 +684,14 @@ impl Engine {
         }
         // Lo que va a sonar: el cancelador de eco lo necesita para quitárselo al micrófono
         if prefs.aec && !self.mic_test {
-            self.echo.render(&mix);
+            match self.echo_ref.as_mut() {
+                Some(r) => {
+                    self.ref_frame.resize(mix.len(), 0.0);
+                    r.frame(&mut self.ref_frame);
+                    self.echo.render(&self.ref_frame);
+                }
+                None => self.echo.render(&mix),
+            }
         }
         // Libera decodificadores de quien lleva rato callado
         self.peers.retain(|_, p| p.speaking || now.duration_since(p.last_packet) < Duration::from_secs(30));

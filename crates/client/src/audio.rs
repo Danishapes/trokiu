@@ -37,6 +37,11 @@ pub struct Output {
 }
 
 impl Output {
+    /// Nombre del dispositivo abierto.
+    pub fn device(&self) -> &str {
+        &self.device
+    }
+
     /// ¿Hay que reabrirlo? Pasa si el dispositivo se cayó o si ya no es el que
     /// toca: con "Predeterminado del sistema" Windows cambió de salida (el
     /// bluetooth se conectó o se fue), o el elegido volvió tras desconectarse.
@@ -175,6 +180,27 @@ pub fn device_hint(input: Option<&str>, output: Option<&str>) -> &'static str {
     } else {
         ""
     }
+}
+
+/// Graba lo que está sonando por una salida (todo el PC: videos, música, juegos
+/// y la propia app). Windows lo permite abriendo la salida como si fuera un
+/// micrófono ("loopback"). El cancelador de eco lo usa como referencia.
+pub fn open_loopback(output: Option<&str>) -> Result<Input, String> {
+    let dev = pick(output, false).ok_or("No hay salida de audio")?;
+    let sup = dev.default_output_config().map_err(|e| format!("Salida: {e}"))?;
+    let rate = sup.sample_rate().0;
+    let cfg: cpal::StreamConfig = sup.config();
+    let ring: Ring = Arc::new(Mutex::new(VecDeque::with_capacity(rate as usize / 2)));
+    let max = rate as usize / 2;
+    let stream = match sup.sample_format() {
+        SampleFormat::F32 => build_in::<f32>(&dev, &cfg, ring.clone(), max, |x| x),
+        SampleFormat::I16 => build_in::<i16>(&dev, &cfg, ring.clone(), max, |x| x as f32 / 32768.0),
+        SampleFormat::I32 => build_in::<i32>(&dev, &cfg, ring.clone(), max, |x| x as f32 / 2147483648.0),
+        other => return Err(format!("Formato no soportado: {other:?}")),
+    }
+    .map_err(|e| format!("No se pudo escuchar la salida: {e}"))?;
+    stream.play().map_err(|e| format!("No se pudo escuchar la salida: {e}"))?;
+    Ok(Input { _stream: stream, ring, rate })
 }
 
 /// El dispositivo que de verdad se abriría con lo elegido (None = predeterminado).

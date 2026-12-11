@@ -12,11 +12,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Trokiu"
       VALUE "FileDescription", "Trokiu"
-      VALUE "FileVersion", "0.9.12"
+      VALUE "FileVersion", "0.9.13"
       VALUE "InternalName", "trokiu"
       VALUE "OriginalFilename", "trokiu.exe"
       VALUE "ProductName", "Trokiu"
-      VALUE "ProductVersion", "0.9.12"
+      VALUE "ProductVersion", "0.9.13"
     END
   END
   BLOCK "VarFileInfo"

@@ -7,6 +7,7 @@ mod changelog;
 mod clip;
 mod config;
 mod echo;
+mod echo_ref;
 mod emoji;
 mod images;
 mod loopback;
