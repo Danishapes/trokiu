@@ -52,7 +52,7 @@ export component Menus inherits Rectangle {
     }
     if AppState.guild-menu && AppState.view == 1: Card {
         x: 80px;
-        y: 58px;
+        y: AppState.has-guild-banner ? 142px : 58px;
         width: 236px;
         height: gm.preferred-height;
         gm := VerticalLayout {
@@ -69,7 +69,7 @@ export component Menus inherits Rectangle {
             }
             if AppState.can-admin: MenuItem {
                 text: "Ajustes del servidor";
-                hint: "Roles, miembros y baneos";
+                hint: "Banner, roles, miembros y más";
                 icon: Icons.shield;
                 clicked => {
                     AppState.guild-menu = false;

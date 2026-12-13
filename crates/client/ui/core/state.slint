@@ -1,7 +1,7 @@
 // Estado compartido de toda la app: lo llena Rust y lo leen todas las vistas.
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "../widgets.slint";
-import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
+import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson, TrayItem } from "../core/types.slint";
 
 export global AppState {
     in property <string> window-title: "Trokiu";
@@ -34,10 +34,18 @@ export global AppState {
     in property <int> current-dm: -1;
     in property <[PersonItem]> friends-online;
     in property <[PersonItem]> friends-all;
+    // Amigos jugando o en una sala de voz
+    in property <[PersonItem]> friends-active;
     in property <[PersonItem]> friends-pending;
     in property <int> pending-count;
     // servidor
     in property <string> guild-name;
+    // Imagen del servidor (v0.9.14): ícono, banner y descripción
+    in property <image> guild-icon;
+    in property <bool> has-guild-icon;
+    in property <image> guild-banner;
+    in property <bool> has-guild-banner;
+    in property <string> guild-desc;
     in property <string> invite;
     in property <bool> is-owner;
     in property <[ChannelItem]> channels;
@@ -119,6 +127,17 @@ export global AppState {
     in property <[MsgItem]> search-results;
     in-out property <string> search-query;
     in property <bool> searching;
+    // Total de resultados, si hay más páginas y el orden (0 recientes · 1 antiguos · 2 relevancia)
+    in property <int> search-total;
+    in property <bool> search-more;
+    in property <int> search-order;
+    callback search-set-order(int);
+    callback search-load-more();
+    // Filtros del buscador (de:, en:, tiene:…) con su explicación
+    in property <[SuggestItem]> search-filters;
+    // Búsquedas recientes (clic: buscar otra vez)
+    in property <[string]> search-history;
+    callback search-history-clear();
     // subida en curso
     in property <string> upload-text;
     in property <float> upload-progress;
@@ -164,6 +183,10 @@ export global AppState {
     in property <bool> can-attach: true;
     in property <string> send-block;
     in property <string> chat-topic;
+    // "Modo lento: un mensaje cada 10 segundos" (vacío si no hay)
+    in property <string> slow-hint;
+    // Esperando el historial del chat (se ven renglones de carga)
+    in property <bool> history-loading;
     // tiempo en la sala de voz (0:42)
     in property <string> voice-elapsed;
     // menú de clic derecho
@@ -205,6 +228,9 @@ export global AppState {
     in property <[string]> ce-cats;
     in-out property <int> ce-cat;
     in-out property <bool> ce-private;
+    // Modo lento: índice en la lista de tiempos
+    in-out property <int> ce-slow;
+    in property <[string]> ce-slow-names;
     in property <[RoleItem]> ce-roles;
 
     callback open-ctx(string, int, length, length);
@@ -228,6 +254,17 @@ export global AppState {
     // ----- v0.7: mensajes -----
     in-out property <bool> emoji-open;
     in property <[EmojiItem]> emoji-items;
+    // Los 9 emojis usados más recientemente
+    in property <[EmojiItem]> emoji-recent;
+    // Barra "N mensajes nuevos desde…" al entrar a un chat con mensajes sin leer
+    in property <int> new-count;
+    in property <string> new-since;
+    callback new-bar-jump();
+    callback new-bar-dismiss();
+    // Bandeja de archivos antes de enviar
+    in property <[TrayItem]> tray;
+    callback tray-remove(int);
+    callback tray-spoiler(int);
     in-out property <string> emoji-query;
     in property <[SuggestItem]> suggest-items;
     in property <string> thread-title;
@@ -243,6 +280,10 @@ export global AppState {
     callback emoji-pick(string);
     callback draft-changed(string);
     callback suggest-pick(int);
+    // Sugerencia marcada (se mueve con ↑ ↓ y se elige con Tab o Enter)
+    in-out property <int> suggest-sel;
+    // ↑ con la caja vacía: editar el último mensaje propio
+    callback edit-last();
     callback thread-send(string);
     callback open-inbox();
     callback fwd-search(string);
@@ -333,6 +374,12 @@ export global AppState {
     callback rename-channel(int, string);
     callback set-guild-notify(int);
     callback change-guild-icon();
+    // 0 ícono · 1 banner
+    callback change-guild-image(int);
+    callback remove-guild-image(int);
+    callback save-guild-overview(string, string);
+    callback change-group-icon();
+    callback remove-group-icon();
     callback open-pins();
     callback run-search(string);
     callback jump-to(int);

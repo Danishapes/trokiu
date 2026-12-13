@@ -1,4 +1,5 @@
 // Piezas que comparten todas las páginas de Ajustes.
+import { Motion } from "../../core/motion.slint";
 import { Theme, Icons } from "../../theme.slint";
 import { Icon, Switch, SectionTitle } from "../../widgets.slint";
 
@@ -54,6 +55,7 @@ export component SetChoice inherits VerticalLayout {
         Rectangle {
             border-radius: 8px;
             background: root.selected == i ? Theme.active : ta.has-hover ? Theme.hover : Theme.bg-3;
+            animate background { duration: Motion.fast; }
         }
         row := HorizontalLayout {
             padding: 10px;

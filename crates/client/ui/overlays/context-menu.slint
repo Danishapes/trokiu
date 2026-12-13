@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -54,6 +55,7 @@ export component ContextMenu inherits Rectangle {
                         Rectangle {
                             border-radius: 5px;
                             background: ci-ta.has-hover ? (it.kind == 1 ? Theme.dnd : Theme.accent) : transparent;
+                            animate background { duration: Motion.fast; }
                         }
                         HorizontalLayout {
                             padding-left: 9px;
@@ -86,6 +88,7 @@ export component ContextMenu inherits Rectangle {
                                     border-width: 2px;
                                     border-color: ci-ta.has-hover ? #ffffff : it.checked ? Theme.accent : Theme.faint;
                                     background: it.checked ? (ci-ta.has-hover ? #ffffff40 : Theme.accent) : transparent;
+                                    animate background { duration: Motion.fast; }
                                     if it.checked: Icon {
                                         icon: Icons.check;
                                         size: 12px;

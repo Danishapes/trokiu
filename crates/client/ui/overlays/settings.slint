@@ -1,5 +1,6 @@
 // Ajustes a pantalla completa: menú agrupado a la izquierda
 // y la página a la derecha (cada página vive en su propio archivo).
+import { Motion } from "../core/motion.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { Icon } from "../widgets.slint";
@@ -37,6 +38,7 @@ component CloseEsc inherits VerticalLayout {
             border-width: 2px;
             border-color: ta.has-hover ? Theme.text : Theme.faint;
             background: ta.has-hover ? Theme.hover : transparent;
+            animate background { duration: Motion.fast; }
             Icon {
                 icon: Icons.x;
                 size: 18px;
@@ -55,6 +57,11 @@ component CloseEsc inherits VerticalLayout {
 
 export component SettingsDialog inherits Rectangle {
     if AppState.settings-open: Rectangle {
+        // Entra con un fundido
+        property <bool> shown;
+        init => { self.shown = true; }
+        opacity: self.shown ? 1 : 0;
+        animate opacity { duration: Motion.slow; easing: ease-out; }
         background: Theme.bg-2;
         // Que los clics no pasen a lo de atrás (Esc cierra: lo maneja main.rs)
         TouchArea { }

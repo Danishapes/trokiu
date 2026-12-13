@@ -43,10 +43,20 @@ mod goto;
 mod extras;
 mod dm_panel;
 mod voice_notes;
+mod guild_look;
+mod active_now;
+mod search;
+mod msg_tools;
+mod mutes;
+mod recent_emojis;
+mod new_bar;
+mod tray;
+mod synced;
 use util::*;
 
 use crate::{
-    AppState, AppWindow, ChannelItem, GuildItem, MsgItem, PersonItem, ReactionItem, SourceItem, TextBlock, Tile, VoiceChannelItem, VoiceUserItem,
+    AppState, AppWindow, ChannelItem, EmojiItem, GuildItem, MsgItem, PersonItem, ReactionItem, RunItem, SourceItem, SuggestItem, TextBlock, Tile,
+    TrayItem, VoiceChannelItem, VoiceUserItem,
     audio,
     config::{self, Config},
     images::{self, Http, Kind},
@@ -146,6 +156,8 @@ pub struct State {
     hwnd: Option<isize>,
     m_pins: Rc<VecModel<MsgItem>>,
     m_search: Rc<VecModel<MsgItem>>,
+    /// Buscador: lo buscado, el orden y cuántos resultados hay cargados.
+    search: search::Search,
     m_sources: Rc<VecModel<SourceItem>>,
     // modelos de la interfaz
     m_guilds: Rc<VecModel<GuildItem>>,
@@ -156,6 +168,8 @@ pub struct State {
     m_f_online: Rc<VecModel<PersonItem>>,
     m_f_all: Rc<VecModel<PersonItem>>,
     m_f_pending: Rc<VecModel<PersonItem>>,
+    /// Amigos jugando o en una sala de voz (panel "Activo ahora").
+    m_f_active: Rc<VecModel<PersonItem>>,
     m_mem_on: Rc<VecModel<PersonItem>>,
     m_mem_off: Rc<VecModel<PersonItem>>,
     m_tiles: Rc<VecModel<Tile>>,
@@ -170,6 +184,7 @@ pub struct State {
     // v0.9.2
     calls: calls::Calls,
     reads: reads::Reads,
+    tray: tray::Tray,
     // v0.9.4
     prefs: prefs::Prefs,
     local94: local94::Local94,
@@ -259,6 +274,7 @@ pub fn init(
         hwnd: None,
         m_pins: model(),
         m_search: model(),
+        search: Default::default(),
         m_sources: model(),
         m_guilds: model(),
         m_channels: model(),
@@ -268,6 +284,7 @@ pub fn init(
         m_f_online: model(),
         m_f_all: model(),
         m_f_pending: model(),
+        m_f_active: model(),
         m_mem_on: model(),
         m_mem_off: model(),
         m_tiles: model(),
@@ -277,6 +294,7 @@ pub fn init(
         app9: app9::App9::new(),
         calls: calls::Calls::new(),
         reads: reads::Reads::new(),
+        tray: tray::Tray::new(),
         prefs: prefs::Prefs::new(),
         local94: local94::Local94::new(),
         streamer: streamer::Streamer::new(),
@@ -292,6 +310,7 @@ pub fn init(
     s.app9.attach(ui, &s.cfg);
     s.calls.attach(ui);
     s.reads.attach(ui);
+    s.tray.attach(ui);
     s.prefs.attach(ui);
     s.local94.attach(ui, &s.cfg);
     s.streamer.attach(ui, &s.cfg);
@@ -305,11 +324,19 @@ pub fn init(
     ui.global::<AppState>().set_friends_online(ModelRc::from(s.m_f_online.clone()));
     ui.global::<AppState>().set_friends_all(ModelRc::from(s.m_f_all.clone()));
     ui.global::<AppState>().set_friends_pending(ModelRc::from(s.m_f_pending.clone()));
+    ui.global::<AppState>().set_friends_active(ModelRc::from(s.m_f_active.clone()));
     ui.global::<AppState>().set_members_online(ModelRc::from(s.m_mem_on.clone()));
     ui.global::<AppState>().set_members_offline(ModelRc::from(s.m_mem_off.clone()));
     ui.global::<AppState>().set_tiles(ModelRc::from(s.m_tiles.clone()));
     ui.global::<AppState>().set_pins(ModelRc::from(s.m_pins.clone()));
     ui.global::<AppState>().set_search_results(ModelRc::from(s.m_search.clone()));
+    let filters: Vec<SuggestItem> = proto::search::FILTERS
+        .iter()
+        .map(|(k, d)| SuggestItem { label: (*k).into(), detail: (*d).into(), ..Default::default() })
+        .collect();
+    ui.global::<AppState>().set_search_filters(ModelRc::new(VecModel::from(filters)));
+    let history: Vec<SharedString> = s.cfg.recent_searches.iter().map(|q| q.as_str().into()).collect();
+    ui.global::<AppState>().set_search_history(ModelRc::new(VecModel::from(history)));
     ui.global::<AppState>().set_sources(ModelRc::from(s.m_sources.clone()));
     ui.global::<AppState>().set_autosave(!s.cfg.no_autosave);
     ui.global::<AppState>().set_sounds_on(!s.cfg.no_sounds);
@@ -352,6 +379,7 @@ impl State {
         self.cfg.token = self.token.clone();
         self.cfg.noise_off = !self.noise;
         config::save(&self.cfg);
+        self.push_synced();
     }
 
     fn guild(&self, id: Id) -> Option<&Guild> {

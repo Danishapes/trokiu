@@ -1,4 +1,5 @@
 import { Fx } from "../core/fx.slint";
+import { Motion } from "../core/motion.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "items.slint";
 
@@ -15,6 +16,7 @@ export component Icon inherits Rectangle {
     Image {
         source: root.icon;
         colorize: root.tint;
+        animate colorize { duration: Motion.fast; }
         width: root.size;
         height: root.size;
         image-fit: contain;
@@ -35,14 +37,19 @@ export component Avatar inherits Rectangle {
     in property <bool> speaking;
     width: root.size;
     height: root.size;
-    if root.speaking: Rectangle {
-        x: -3px;
-        y: -3px;
-        width: root.size + 6px;
-        height: root.size + 6px;
+    // Anillo verde al hablar: aparece y se apaga suave
+    Rectangle {
+        x: root.speaking ? -3px : 0px;
+        y: self.x;
+        width: root.size - 2 * self.x;
+        height: self.width;
         border-radius: self.width / 2;
-        border-width: 2px;
+        border-width: root.speaking ? 2.5px : 0px;
         border-color: Theme.ok;
+        opacity: root.speaking ? 1 : 0;
+        drop-shadow-blur: root.speaking ? 8px : 0px;
+        drop-shadow-color: Theme.ok.with-alpha(0.55);
+        animate x, border-width, opacity, drop-shadow-blur { duration: Motion.fast; easing: ease-out; }
     }
     Rectangle {
         border-radius: root.size / 2;
@@ -83,6 +90,8 @@ export global Tip {
     in-out property <length> x;
     in-out property <length> y;
     in-out property <bool> above;
+    /// A la derecha del elemento (servidores de la barra izquierda).
+    in-out property <bool> right;
 }
 
 export component IconButton inherits Rectangle {
@@ -104,7 +113,9 @@ export component IconButton inherits Rectangle {
     background: root.warn ? Theme.dnd.with-alpha(0.16)
         : root.danger && ta.has-hover ? Theme.dnd.with-alpha(0.2)
         : root.active ? root.active-bg
+        : ta.pressed ? Theme.active
         : ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: Motion.fast; }
     Icon {
         icon: root.icon;
         size: root.icon-size;
@@ -120,6 +131,7 @@ export component IconButton inherits Rectangle {
             if (self.has-hover && root.tip != "") {
                 Tip.text = root.tip;
                 Tip.above = root.tip-above;
+                Tip.right = false;
                 Tip.x = root.absolute-position.x + root.width / 2;
                 Tip.y = root.tip-above ? root.absolute-position.y - 6px : root.absolute-position.y + root.height + 6px;
             } else if (Tip.text == root.tip) {
@@ -146,9 +158,12 @@ export component Btn inherits Rectangle {
         : root.kind == 2 ? (ta.has-hover ? Theme.dnd.brighter(0.12) : Theme.dnd)
         : root.kind == 3 ? (ta.has-hover ? Theme.ok.brighter(0.1) : Theme.ok)
         : (ta.has-hover ? Theme.active : Theme.bg-3);
+    animate background { duration: Motion.fast; }
     Rectangle {
         border-radius: parent.border-radius;
-        background: root.kind == 0 && ta.has-hover ? #ffffff14 : transparent;
+        // Brillo al pasar el ratón y sombra al apretar
+        background: ta.pressed ? #00000030 : root.kind == 0 && ta.has-hover ? #ffffff1a : transparent;
+        animate background { duration: Motion.fast; }
     }
     // Bloques: relieve de bloque (luz arriba, sombra abajo; al apretar se invierte)
     if Theme.deco == 1: Rectangle {
@@ -165,6 +180,7 @@ export component Btn inherits Rectangle {
             width: parent.width;
             height: 3px;
             background: ta.pressed ? #ffffff40 : #00000060;
+            animate background { duration: Motion.fast; }
         }
     }
     // Tormenta: brillo que cruza el botón al pasar el ratón
@@ -204,6 +220,8 @@ export component Btn inherits Rectangle {
 
 export component Input inherits Rectangle {
     in-out property <string> text;
+    // ¿Tiene el cursor? (para abrir ayudas al entrar)
+    out property <bool> focused: ti.has-focus;
     in property <string> placeholder;
     in property <bool> password;
     in property <length> font-size: 14px;
@@ -280,6 +298,11 @@ export component Switch inherits Rectangle {
 
 export component Badge inherits Rectangle {
     in property <int> count;
+    // Aparece con un saltito
+    property <bool> shown;
+    init => { self.shown = true; }
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.base; easing: ease-out; }
     height: 18px;
     min-width: 18px;
     border-radius: 9px;

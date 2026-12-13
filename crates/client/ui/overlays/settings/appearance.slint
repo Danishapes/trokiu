@@ -1,4 +1,5 @@
 // Apariencia: tema, color de acento e ícono de la app.
+import { Motion } from "../../core/motion.slint";
 import { Theme, Icons, Scheme } from "../../theme.slint";
 import { Icon, SectionTitle } from "../../widgets.slint";
 import { AppState } from "../../core/state.slint";
@@ -189,6 +190,7 @@ export component SettingsAppearance inherits VerticalLayout {
             Rectangle {
                 border-radius: 12px;
                 background: ita.has-hover ? Theme.hover : Theme.bg-1;
+                animate background { duration: Motion.fast; }
                 border-width: Prefs.app-icon == i ? 3px : 1px;
                 border-color: Prefs.app-icon == i ? Theme.accent : Theme.border;
                 Image {

@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -66,6 +67,7 @@ export component VoiceStage inherits Rectangle {
                     height: 36px;
                     border-radius: 8px;
                     background: parent.on-fs && tile-ta.has-hover ? #000000e0 : #00000090;
+                    animate background { duration: Motion.fast; }
                     Icon {
                         icon: AppState.fullscreen ? Icons.minimize : Icons.maximize;
                         size: 18px;
@@ -80,6 +82,7 @@ export component VoiceStage inherits Rectangle {
                     height: 36px;
                     border-radius: 8px;
                     background: parent.on-vol && tile-ta.has-hover ? #000000e0 : #00000090;
+                    animate background { duration: Motion.fast; }
                     Icon {
                         icon: Icons.volume;
                         size: 18px;
@@ -94,6 +97,7 @@ export component VoiceStage inherits Rectangle {
                     height: 36px;
                     border-radius: 8px;
                     background: parent.on-stop && tile-ta.has-hover ? #000000e0 : #00000090;
+                    animate background { duration: Motion.fast; }
                     Icon {
                         icon: Icons.eye-off;
                         size: 18px;
@@ -129,6 +133,7 @@ export component VoiceStage inherits Rectangle {
                                 height: 38px;
                                 border-radius: 9px;
                                 background: tile-ta.has-hover ? Theme.accent : Theme.bg-3;
+                                animate background { duration: Motion.fast; }
                                 Text {
                                     text: "Ver transmisión";
                                     color: #ffffff;
@@ -154,6 +159,7 @@ export component VoiceStage inherits Rectangle {
                 height: 52px;
                 border-radius: 26px;
                 background: i == 3 ? Theme.dnd : b.warn ? Theme.dnd.with-alpha(0.2) : b.on ? Theme.accent-grad : (sb-ta.has-hover ? Theme.active : Theme.bg-3);
+                animate background { duration: Motion.fast; }
                 Icon {
                     icon: b.icon;
                     size: 22px;

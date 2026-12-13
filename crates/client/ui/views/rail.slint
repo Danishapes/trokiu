@@ -20,6 +20,7 @@ export component Rail inherits Rectangle {
                 alignment: center;
                 RailItem {
                     is-logo: true;
+                    name: "Mensajes directos";
                     active: AppState.view == 0;
                     badge: AppState.home-badge;
                     clicked => { AppState.go-home(); }
@@ -30,6 +31,7 @@ export component Rail inherits Rectangle {
                 alignment: center;
                 RailItem {
                     label: d.initial;
+                    name: d.name;
                     tint: d.color;
                     img: d.avatar;
                     has-img: d.has-avatar;
@@ -51,6 +53,7 @@ export component Rail inherits Rectangle {
                 alignment: center;
                 RailItem {
                     label: g.initial;
+                    name: g.name;
                     tint: g.color;
                     img: g.icon;
                     has-img: g.has-icon;
@@ -66,6 +69,7 @@ export component Rail inherits Rectangle {
                 alignment: center;
                 RailItem {
                     is-add: true;
+                    name: "Añadir un servidor";
                     clicked => {
                         AppState.dialog-text = "";
                         AppState.dialog = 1;

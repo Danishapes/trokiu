@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -47,6 +48,7 @@ export component GroupDialog inherits Rectangle {
                         Rectangle {
                             border-radius: 6px;
                             background: gp-ta.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.fast; }
                         }
                         HorizontalLayout {
                             padding-left: 8px;

@@ -21,6 +21,11 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
             push_member(app, guild_id, me.id).await?;
             Ok(None)
         }
+        ClientMsg::SaveSynced { data } => {
+            db::set_synced(db, me.id, &data).await?;
+            app.hub.send_user_except(me.id, conn.id, &ServerMsg::Synced { data });
+            Ok(None)
+        }
         ClientMsg::EmojiLookup { ids } => Ok(Some(ServerMsg::EmojiInfo { emojis: db::emojis_by_ids(db, &ids).await? })),
         ClientMsg::Sessions => Ok(Some(ServerMsg::Sessions { list: db::sessions(db, me.id, &conn.token).await? })),
         ClientMsg::SessionRevoke { id } => {

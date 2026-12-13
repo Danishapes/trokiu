@@ -1,0 +1,286 @@
+// Panel del buscador: resultados con las palabras resaltadas, orden, más páginas
+// y la lista de filtros (de:, en:, tiene:…).
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { MsgItem, Icon, Avatar, IconButton, Btn, RunView } from "../widgets.slint";
+import { SuggestItem } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { Tab } from "../core/parts.slint";
+import { Motion } from "../core/motion.slint";
+
+component SearchHit inherits Rectangle {
+    in property <MsgItem> m;
+    property <bool> shown;
+    init => { self.shown = true; }
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.base; }
+    height: lay.preferred-height;
+    border-radius: Theme.r(10px);
+    background: ta.has-hover ? Theme.active : Theme.bg-2;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.accent.with-alpha(0.45) : Theme.border;
+    animate background, border-color { duration: Motion.fast; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AppState.jump-to(root.m.id); }
+    }
+    lay := VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        if root.m.place != "": Text {
+            text: root.m.place;
+            color: Theme.faint;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: start;
+                Avatar {
+                    size: 32px;
+                    src: root.m.avatar;
+                    has-src: root.m.has-avatar;
+                    initial: root.m.initial;
+                    tint: root.m.color;
+                }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: root.m.author;
+                        color: root.m.color;
+                        font-weight: 700;
+                        font-size: 13px;
+                    }
+                    Text {
+                        text: root.m.time;
+                        color: Theme.faint;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+                for b in root.m.blocks: FlexboxLayout {
+                    spacing: 0px;
+                    for r in b.runs: RunView {
+                        r: r;
+                        size: 13px;
+                    }
+                }
+                if root.m.blocks.length == 0 && root.m.attach-name != "": HorizontalLayout {
+                    spacing: 6px;
+                    Icon {
+                        icon: Icons.paperclip;
+                        size: 14px;
+                        tint: Theme.muted;
+                    }
+                    Text {
+                        text: root.m.attach-name;
+                        color: Theme.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Búsquedas recientes: un clic busca otra vez
+component SearchHistory inherits VerticalLayout {
+    spacing: 2px;
+    HorizontalLayout {
+        height: 24px;
+        Text {
+            text: "BÚSQUEDAS RECIENTES";
+            color: Theme.faint;
+            font-size: 11px;
+            font-weight: 800;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        clear-ta := TouchArea {
+            width: clear-t.preferred-width;
+            mouse-cursor: pointer;
+            clicked => { AppState.search-history-clear(); }
+            clear-t := Text {
+                text: "Borrar";
+                color: clear-ta.has-hover ? Theme.text : Theme.faint;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    for q in AppState.search-history: h-ta := TouchArea {
+        height: 32px;
+        mouse-cursor: pointer;
+        clicked => {
+            AppState.search-query = q;
+            AppState.run-search(q);
+        }
+        Rectangle {
+            border-radius: 7px;
+            background: h-ta.has-hover ? Theme.hover : transparent;
+            animate background { duration: Motion.fast; }
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    icon: Icons.search;
+                    size: 14px;
+                    tint: Theme.faint;
+                }
+            }
+            Text {
+                text: q;
+                color: Theme.text;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+// Ayuda de filtros: un clic lo agrega a la búsqueda
+component FilterHelp inherits VerticalLayout {
+    spacing: 2px;
+    Text {
+        text: "FILTROS DE BÚSQUEDA";
+        color: Theme.faint;
+        font-size: 11px;
+        font-weight: 800;
+        height: 24px;
+        vertical-alignment: center;
+    }
+    for f in AppState.search-filters: f-ta := TouchArea {
+        height: 34px;
+        mouse-cursor: pointer;
+        clicked => {
+            AppState.search-query = AppState.search-query == "" ? f.label : AppState.search-query + " " + f.label;
+        }
+        Rectangle {
+            border-radius: 7px;
+            background: f-ta.has-hover ? Theme.hover : transparent;
+            animate background { duration: Motion.fast; }
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            Text {
+                text: f.label;
+                color: Theme.accent;
+                font-weight: 800;
+                font-size: 13px;
+                vertical-alignment: center;
+                min-width: 78px;
+            }
+            Text {
+                text: f.detail;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+export component SearchPanel inherits Rectangle {
+    width: 400px;
+    background: Theme.bg-1;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Icon {
+                icon: Icons.search;
+                size: 18px;
+                tint: Theme.muted;
+            }
+            Text {
+                text: AppState.searching && AppState.search-results.length == 0 ? "Buscando…"
+                    : AppState.search-results.length == 0 && AppState.search-total == 0 ? "Buscar mensajes"
+                    : AppState.search-total == 1 ? "1 resultado" : AppState.search-total + " resultados";
+                color: Theme.text;
+                font-weight: 800;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                width: 28px;
+                height: 28px;
+                icon: Icons.x;
+                tip: "Cerrar";
+                icon-size: 16px;
+                clicked => { AppState.side-panel = 0; }
+            }
+        }
+        // Orden
+        if AppState.search-total > 1: HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            Tab {
+                text: "Recientes";
+                active: AppState.search-order == 0;
+                clicked => { AppState.search-set-order(0); }
+            }
+            Tab {
+                text: "Antiguos";
+                active: AppState.search-order == 1;
+                clicked => { AppState.search-set-order(1); }
+            }
+            Tab {
+                text: "Relevantes";
+                active: AppState.search-order == 2;
+                clicked => { AppState.search-set-order(2); }
+            }
+        }
+        if AppState.search-results.length > 0: ScrollView {
+            vertical-stretch: 1;
+            content-height: rl.preferred-height;
+            content-width: self.visible-width;
+            rl := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 8px;
+                padding-right: 6px;
+                for m in AppState.search-results: SearchHit { m: m; }
+                if AppState.search-more: HorizontalLayout {
+                    alignment: center;
+                    padding-bottom: 12px;
+                    Btn {
+                        text: AppState.searching ? "Cargando…" : "Ver más resultados";
+                        enabled: !AppState.searching;
+                        clicked => { AppState.search-load-more(); }
+                    }
+                }
+            }
+        }
+        if AppState.search-results.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 14px;
+            alignment: start;
+            if !AppState.searching && AppState.search-query != "": Text {
+                text: "No se encontró nada. Prueba con otras palabras o quita algún filtro.";
+                color: Theme.faint;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            if AppState.search-history.length > 0: SearchHistory { }
+            FilterHelp { }
+        }
+    }
+}

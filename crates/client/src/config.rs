@@ -24,6 +24,27 @@ pub struct Config {
     /// Canales y privados silenciados.
     #[serde(default)]
     pub muted_channels: Vec<i64>,
+    /// Hasta cuándo dura el silencio de un canal o privado (ms). Sin fecha = siempre.
+    #[serde(default)]
+    pub mute_until: std::collections::HashMap<i64, i64>,
+    /// Servidores silenciados → hasta cuándo (0 = hasta que lo vuelvas a activar).
+    #[serde(default)]
+    pub muted_guilds: std::collections::HashMap<i64, i64>,
+    /// Servidores donde  y  no cuentan como mención.
+    #[serde(default)]
+    pub no_everyone: Vec<i64>,
+    /// Servidores donde las menciones de rol no cuentan.
+    #[serde(default)]
+    pub no_role_mentions: Vec<i64>,
+    /// Privados cerrados → id del último mensaje al cerrarlo (vuelven si llega otro).
+    #[serde(default)]
+    pub closed_dms: std::collections::HashMap<i64, i64>,
+    /// Emojis usados hace poco (clave: "fire" o "c:12"), el más reciente primero.
+    #[serde(default)]
+    pub recent_emojis: Vec<String>,
+    /// Últimas búsquedas (la más reciente primero).
+    #[serde(default)]
+    pub recent_searches: Vec<String>,
     /// No guardar solos los archivos que te mandan.
     #[serde(default)]
     pub no_autosave: bool,

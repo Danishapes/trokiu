@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -16,7 +17,7 @@ export component Suggestions inherits Rectangle {
             padding: 6px;
             spacing: 1px;
             Text {
-                text: "TOCA PARA COMPLETAR";
+                text: "↑ ↓ PARA ELEGIR · TAB O ENTER PARA COMPLETAR";
                 color: Theme.faint;
                 font-size: 10px;
                 font-weight: 800;
@@ -29,7 +30,8 @@ export component Suggestions inherits Rectangle {
                 clicked => { AppState.suggest-pick(i); }
                 Rectangle {
                     border-radius: 6px;
-                    background: sg-ta.has-hover || i == 0 ? Theme.hover : transparent;
+                    background: sg-ta.has-hover || i == AppState.suggest-sel ? Theme.hover : transparent;
+                    animate background { duration: Motion.fast; }
                 }
                 HorizontalLayout {
                     padding-left: 8px;

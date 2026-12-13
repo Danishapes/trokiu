@@ -193,6 +193,7 @@ async fn main() {
                 Overwrite { role_id: 0, allow: 0, deny: perm::VIEW },
                 Overwrite { role_id: mods.id, allow: perm::VIEW, deny: 0 },
             ],
+            slowmode: 0,
         },
     )
     .await;
@@ -203,7 +204,7 @@ async fn main() {
     .await;
     send(&mut carla, ClientMsg::History { channel_id: staff.id, before: None }).await;
     until(&mut carla, "sin acceso al privado", err("forbidden")).await;
-    send(&mut beto, ClientMsg::Search { guild_id: Some(g.id), channel_id: None, query: "spam".into() }).await;
+    send(&mut beto, ClientMsg::Search { guild_id: Some(g.id), channel_id: None, query: "spam".into(), offset: 0, order: 0, tz: 0 }).await;
     until(&mut beto, "búsqueda", |m| matches!(m, ServerMsg::SearchResults { .. })).await;
     println!("✔ Canal privado por rol (los demás ni lo ven) y tema del canal");
 
@@ -240,6 +241,7 @@ async fn main() {
             user_limit: 1,
             parent_id: vch.parent_id,
             overwrites: vec![],
+            slowmode: 0,
         },
     )
     .await;

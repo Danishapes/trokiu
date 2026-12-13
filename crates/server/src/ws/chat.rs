@@ -24,6 +24,11 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
             app.hub.send_user_except(me.id, conn.id, &ServerMsg::ReadAck { channel_id });
             Ok(None)
         }
+        ClientMsg::MarkUnread { channel_id, message_id } => {
+            db::channel_access(db, me.id, channel_id).await?;
+            db::mark_unread(db, me.id, channel_id, message_id).await?;
+            Ok(None)
+        }
         ClientMsg::History { channel_id, before } => {
             let messages = db::history(db, me.id, channel_id, before).await?;
             Ok(Some(ServerMsg::History { channel_id, before, messages }))
@@ -87,9 +92,9 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
         ClientMsg::Pins { channel_id } => {
             Ok(Some(ServerMsg::Pins { channel_id, messages: db::pins(db, me.id, channel_id).await? }))
         }
-        ClientMsg::Search { guild_id, channel_id, query } => {
-            let messages = db::search(db, me.id, guild_id, channel_id, &query).await?;
-            Ok(Some(ServerMsg::SearchResults { query, messages }))
+        ClientMsg::Search { guild_id, channel_id, query, offset, order, tz } => {
+            let found = db::search(db, me.id, guild_id, channel_id, &query, offset, order, tz).await?;
+            Ok(Some(ServerMsg::SearchResults { query, messages: found.messages, total: found.total, offset }))
         }
         _ => unreachable!("comando de otra área"),
     }

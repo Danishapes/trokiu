@@ -11,6 +11,7 @@ import { GuildEmojiList } from "guild-settings/emojis.slint";
 import { GuildEmojiBar } from "guild-settings/emojis.slint";
 import { GuildMemberList } from "guild-settings/members.slint";
 import { GuildRoles } from "guild-settings/roles.slint";
+import { GuildOverview } from "guild-settings/overview.slint";
 
 // Ajustes del servidor (roles, miembros, baneos)
 export component GuildSettings inherits Rectangle {
@@ -39,13 +40,14 @@ export component GuildSettings inherits Rectangle {
                         font-weight: 800;
                         overflow: elide;
                     }
-                    for t[i] in ["Roles", "Miembros", "Baneos", "Emojis", "Sonidos"]: NavRow {
+                    // "Vista general" va primero pero es la pestaña 5 (las demás no cambian de número)
+                    for t in [{ n: "Vista general", i: 5 }, { n: "Roles", i: 0 }, { n: "Miembros", i: 1 }, { n: "Baneos", i: 2 }, { n: "Emojis", i: 3 }, { n: "Sonidos", i: 4 }]: NavRow {
                         has-icon: false;
-                        text: t;
-                        active: AppState.gs-tab == i;
+                        text: t.n;
+                        active: AppState.gs-tab == t.i;
                         clicked => {
-                            AppState.gs-tab = i;
-                            AppState.gs-tab-changed(i);
+                            AppState.gs-tab = t.i;
+                            AppState.gs-tab-changed(t.i);
                         }
                     }
                 }
@@ -57,7 +59,7 @@ export component GuildSettings inherits Rectangle {
                 spacing: 12px;
                 HorizontalLayout {
                     Text {
-                        text: AppState.gs-tab == 0 ? "Roles" : AppState.gs-tab == 1 ? "Miembros" : AppState.gs-tab == 2 ? "Baneos" : AppState.gs-tab == 3 ? "Emojis" : "Sonidos";
+                        text: AppState.gs-tab == 5 ? "Vista general" : AppState.gs-tab == 0 ? "Roles" : AppState.gs-tab == 1 ? "Miembros" : AppState.gs-tab == 2 ? "Baneos" : AppState.gs-tab == 3 ? "Emojis" : "Sonidos";
                         color: Theme.text;
                         font-size: 20px;
                         font-weight: 800;
@@ -68,6 +70,8 @@ export component GuildSettings inherits Rectangle {
                         clicked => { AppState.gs-open = false; }
                     }
                 }
+
+                if AppState.gs-tab == 5: GuildOverview { }
 
                 // --- Roles: lista a la izquierda, editor a la derecha ---
                 if AppState.gs-tab == 0: GuildRoles { }

@@ -75,7 +75,7 @@ pub fn clean_message(s: &str) -> Result<String, &'static str> {
     let s = s.trim();
     match s.chars().count() {
         0 => Err("El mensaje está vacío"),
-        n if n > MAX_MESSAGE_CHARS => Err("El mensaje es muy largo (máx. 2000)"),
+        n if n > MAX_MESSAGE_CHARS => Err("El mensaje es muy largo (máx. 4000 caracteres)"),
         _ => Ok(s.to_owned()),
     }
 }

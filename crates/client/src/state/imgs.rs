@@ -63,6 +63,8 @@ impl State {
                     s.refresh_people();
                     s.refresh_messages(false);
                     s.refresh_me();
+                    s.refresh_guild_header();
+                    s.refresh_header();
                 });
             });
         }

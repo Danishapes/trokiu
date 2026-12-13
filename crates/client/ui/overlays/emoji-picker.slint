@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -37,6 +38,7 @@ export component EmojiPicker inherits Rectangle {
                     Rectangle {
                         border-radius: 8px;
                         background: Prefs.super-react ? Theme.accent-grad : sup.has-hover ? Theme.hover : Theme.bg-3;
+                        animate background { duration: Motion.fast; }
                         HorizontalLayout {
                             alignment: center;
                             spacing: 4px;
@@ -63,6 +65,44 @@ export component EmojiPicker inherits Rectangle {
                     width: parent.width;
                     alignment: start;
                     spacing: 2px;
+                    // Los que usaste hace poco (solo sin búsqueda)
+                    if AppState.emoji-query == "" && AppState.emoji-recent.length > 0: Text {
+                        text: "USADOS HACE POCO";
+                        color: Theme.faint;
+                        font-size: 11px;
+                        font-weight: 800;
+                        height: 22px;
+                        vertical-alignment: center;
+                    }
+                    if AppState.emoji-query == "" && AppState.emoji-recent.length > 0: HorizontalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        for e in AppState.emoji-recent: Rectangle {
+                            width: 38px;
+                            height: 38px;
+                            border-radius: 6px;
+                            background: rc-ta.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.fast; }
+                            Image {
+                                source: e.image;
+                                width: rc-ta.has-hover ? 30px : 26px;
+                                height: self.width;
+                                animate width { duration: Motion.fast; easing: ease-out-back; }
+                            }
+                            rc-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.emoji-pick(e.key); }
+                            }
+                        }
+                    }
+                    if AppState.emoji-query == "" && AppState.emoji-recent.length > 0: Text {
+                        text: "TODOS";
+                        color: Theme.faint;
+                        font-size: 11px;
+                        font-weight: 800;
+                        height: 22px;
+                        vertical-alignment: center;
+                    }
                     // 9 por fila
                     for row in ceil(AppState.emoji-items.length / 9): HorizontalLayout {
                         spacing: 2px;
@@ -74,10 +114,12 @@ export component EmojiPicker inherits Rectangle {
                             visible: self.idx < AppState.emoji-items.length;
                             border-radius: 6px;
                             background: em-ta.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.fast; }
                             Image {
                                 source: AppState.emoji-items[parent.idx].image;
                                 width: em-ta.has-hover ? 30px : 26px;
                                 height: self.width;
+                                animate width { duration: Motion.fast; easing: ease-out-back; }
                             }
                             em-ta := TouchArea {
                                 mouse-cursor: pointer;

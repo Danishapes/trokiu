@@ -13,6 +13,7 @@ impl State {
             "move" => return self.ctx_page(CtxPage::Move),
             "timeout" => return self.ctx_page(CtxPage::Timeout),
             "notify" => return self.ctx_page(CtxPage::Notify),
+            "mute" => return self.ctx_page(CtxPage::Mute),
             _ => {}
         }
         match target {
@@ -92,6 +93,27 @@ impl State {
                             self.send(ClientMsg::Timeout { guild_id: g, user_id: u, minutes: 0 });
                         }
                     }
+                    "group-kick" => {
+                        if let Some(ch) = self.current_dm {
+                            self.confirm(Prompt::GroupKick { channel: ch, user: u }, &format!("¿Quitar a {name} del grupo?"), "Deja de ver el grupo y sus mensajes. Lo puedes volver a meter después.", "Quitar del grupo");
+                        }
+                    }
+                    "group-owner" => {
+                        if let Some(ch) = self.current_dm {
+                            self.send(ClientMsg::GroupOwner { channel_id: ch, user_id: u });
+                            self.toast(format!("{name} es ahora el dueño del grupo"));
+                        }
+                    }
+                    "transfer" => {
+                        if let Some(g) = gid {
+                            self.confirm(
+                                Prompt::Transfer { guild: g, user: u },
+                                &format!("¿Ceder el servidor a {name}?"),
+                                "Pasa a ser el dueño, con todos los permisos. Tú sigues como miembro y no lo puedes deshacer.",
+                                "Ceder el servidor",
+                            );
+                        }
+                    }
                     "kick" => {
                         if let Some(g) = gid {
                             self.confirm(
@@ -126,13 +148,12 @@ impl State {
                 }
             }
             CtxTarget::Channel(c) => {
-                if action == "mute" {
-                    self.channel_toggle_mute(c);
-                    self.refresh_ctx();
-                    return;
-                }
                 self.close_ctx();
+                if let Some(min) = action.strip_prefix("mute:").and_then(|m| m.parse::<i64>().ok()) {
+                    return self.mute_channel_for(c, min);
+                }
                 match action {
+                    "unmute" => self.unmute_channel(c),
                     "read" => self.channel_mark_read(c),
                     "join" => self.join_voice(c),
                     "edit" => self.open_channel_edit(c),
@@ -168,6 +189,24 @@ impl State {
                 }
             }
             CtxTarget::Guild(g) => {
+                if action == "no-everyone" {
+                    self.toggle_no_everyone(g);
+                    self.refresh_ctx();
+                    return;
+                }
+                if action == "no-roles" {
+                    self.toggle_no_role_mentions(g);
+                    self.refresh_ctx();
+                    return;
+                }
+                if let Some(min) = action.strip_prefix("mute:").and_then(|m| m.parse::<i64>().ok()) {
+                    self.close_ctx();
+                    return self.mute_guild_for(g, min);
+                }
+                if action == "unmute" {
+                    self.close_ctx();
+                    return self.unmute_guild(g);
+                }
                 if let Some(level) = action.strip_prefix("notify:").and_then(|l| l.parse::<u8>().ok()) {
                     if level == 0 {
                         self.cfg.guild_notify.remove(&g);
@@ -219,6 +258,23 @@ impl State {
                     _ => {}
                 }
             }
+            CtxTarget::Dm(c) => {
+                self.close_ctx();
+                if let Some(min) = action.strip_prefix("mute:").and_then(|m| m.parse::<i64>().ok()) {
+                    return self.mute_channel_for(c, min);
+                }
+                match action {
+                    "unmute" => self.unmute_channel(c),
+                    "read" => self.channel_mark_read(c),
+                    "close" => self.close_dm(c),
+                    "profile" => {
+                        if let Some(u) = self.dms.iter().find(|d| d.channel_id == c).map(|d| d.user.id) {
+                            self.show_profile(u);
+                        }
+                    }
+                    _ => {}
+                }
+            }
             CtxTarget::Message(id) => {
                 self.close_ctx();
                 let author = self.find_msg(id).map(|m| (m.author.id, m.author.username.clone()));
@@ -227,6 +283,8 @@ impl State {
                     "thread" => self.open_thread(id),
                     "forward" => self.open_forward(id),
                     "copy" => self.copy_message(id),
+                    "link" => self.copy_message_link(id),
+                    "unread" => self.mark_unread(id),
                     "pin" => self.pin_message(id),
                     "edit" => self.start_edit(id),
                     "delete" => self.delete_message(id),

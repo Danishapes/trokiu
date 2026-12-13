@@ -1,5 +1,6 @@
 // Audio dentro de un mensaje: notas de voz y archivos mp3/wav/ogg.
 // Botón de reproducir/parar, barra de avance y duración.
+import { Motion } from "../core/motion.slint";
 import { Theme, Icons } from "../theme.slint";
 import { MsgItem } from "items.slint";
 import { Icon } from "basic.slint";
@@ -28,6 +29,7 @@ export component AudioNote inherits Rectangle {
                 height: 40px;
                 border-radius: 20px;
                 background: play-ta.has-hover ? Theme.accent.brighter(0.15) : Theme.accent;
+                animate background { duration: Motion.fast; }
                 Icon {
                     icon: root.playing ? Icons.pause : Icons.play;
                     size: 18px;

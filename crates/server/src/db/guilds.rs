@@ -42,6 +42,40 @@ pub async fn set_guild_icon(db: &SqlitePool, user: Id, guild_id: Id, icon: Optio
     Ok(())
 }
 
+/// Comprueba que un archivo subido por `user` es una imagen y lo deja guardado para siempre.
+pub async fn keep_image(db: &SqlitePool, user: Id, file: &str, what: &'static str) -> Res<()> {
+    let ok: Option<(String,)> = sqlx::query_as("SELECT kind FROM files WHERE id = ? AND owner_id = ? AND gone = 0")
+        .bind(file)
+        .bind(user)
+        .fetch_optional(db)
+        .await?;
+    if ok.map(|k| k.0) != Some("image".into()) {
+        return Err(ApiErr::bad(what));
+    }
+    keep_file(db, file).await
+}
+
+pub async fn set_guild_banner(db: &SqlitePool, user: Id, guild_id: Id, banner: Option<&str>) -> Res<()> {
+    guild_with(db, user, guild_id, perm::MANAGE_GUILD, "No tienes permiso para cambiar el banner").await?;
+    if let Some(b) = banner {
+        keep_image(db, user, b, "El banner tiene que ser una imagen").await?;
+    }
+    sqlx::query("UPDATE guilds SET banner = ? WHERE id = ?").bind(banner).bind(guild_id).execute(db).await?;
+    guild::invalidate(guild_id);
+    Ok(())
+}
+
+pub async fn set_guild_description(db: &SqlitePool, user: Id, guild_id: Id, text: &str) -> Res<()> {
+    guild_with(db, user, guild_id, perm::MANAGE_GUILD, "No tienes permiso para cambiar la descripción").await?;
+    let text: String = text.trim().chars().filter(|c| *c == '\n' || !c.is_control()).collect();
+    if text.chars().count() > 300 {
+        return Err(ApiErr::bad("La descripción es muy larga (máx. 300)"));
+    }
+    sqlx::query("UPDATE guilds SET description = ? WHERE id = ?").bind(&text).bind(guild_id).execute(db).await?;
+    guild::invalidate(guild_id);
+    Ok(())
+}
+
 /// Servidor y tipo de un canal de servidor.
 pub async fn guild_channel(db: &SqlitePool, channel_id: Id) -> Res<(Id, ChannelKind)> {
     let row: Option<(Option<Id>, String)> = sqlx::query_as("SELECT guild_id, kind FROM channels WHERE id = ?")
@@ -302,4 +336,22 @@ pub async fn related_ids(db: &SqlitePool, user: Id) -> Res<Vec<Id>> {
     .fetch_all(db)
     .await?;
     Ok(rows.into_iter().map(|r| r.0).collect())
+}
+
+/// Ceder el servidor a otro miembro (solo el dueño). Devuelve el nombre del servidor.
+pub async fn transfer_guild(db: &SqlitePool, user: Id, guild_id: Id, to: Id) -> Res<String> {
+    let g = guild::get(db, guild_id).await?;
+    if g.owner_id != user {
+        return Err(ApiErr::forbidden("Solo el dueño puede ceder el servidor"));
+    }
+    if to == user || !g.is_member(to) {
+        return Err(ApiErr::bad("Esa persona no está en el servidor"));
+    }
+    let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM guilds WHERE owner_id = ?").bind(to).fetch_one(db).await?;
+    if count.0 >= 25 {
+        return Err(ApiErr::new("limit", "Esa persona ya tiene 25 servidores"));
+    }
+    sqlx::query("UPDATE guilds SET owner_id = ? WHERE id = ?").bind(to).bind(guild_id).execute(db).await?;
+    guild::invalidate(guild_id);
+    Ok(g.name.clone())
 }

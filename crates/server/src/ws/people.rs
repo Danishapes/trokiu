@@ -91,6 +91,40 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
             }
             Ok(None)
         }
+        ClientMsg::GroupKick { channel_id, user_id } => {
+            let rest = crate::groups::kick(db, me.id, channel_id, user_id).await?;
+            // Si estaba en la llamada del grupo, sale
+            if let Some((c, Scope::Group(_))) = app.voice.where_is(user_id) {
+                if c == channel_id {
+                    if let Some((ch, scope)) = app.voice.leave(user_id) {
+                        broadcast_voice(app, ch, scope).await;
+                    }
+                }
+            }
+            app.hub.send_to(&[user_id], &ServerMsg::DmRemoved { channel_id });
+            for u in rest {
+                if let Ok(dm) = crate::groups::group_dm(db, channel_id, u).await {
+                    app.hub.send_to(&[u], &ServerMsg::DmOpened(dm));
+                }
+            }
+            Ok(None)
+        }
+        ClientMsg::GroupOwner { channel_id, user_id } => {
+            for u in crate::groups::set_owner(db, me.id, channel_id, user_id).await? {
+                if let Ok(dm) = crate::groups::group_dm(db, channel_id, u).await {
+                    app.hub.send_to(&[u], &ServerMsg::DmOpened(dm));
+                }
+            }
+            Ok(None)
+        }
+        ClientMsg::GroupIcon { channel_id, icon } => {
+            for u in crate::groups::set_icon(db, me.id, channel_id, icon.as_deref()).await? {
+                if let Ok(dm) = crate::groups::group_dm(db, channel_id, u).await {
+                    app.hub.send_to(&[u], &ServerMsg::DmOpened(dm));
+                }
+            }
+            Ok(None)
+        }
         ClientMsg::GroupLeave { channel_id } => {
             // Si estabas en la llamada del grupo, sales
             if let Some((c, Scope::Group(_))) = app.voice.where_is(me.id) {

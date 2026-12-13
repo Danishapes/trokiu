@@ -30,6 +30,9 @@ pub struct GuildData {
     pub owner_id: Id,
     pub invite: String,
     pub icon: Option<String>,
+    /// Imagen grande arriba de la lista de canales.
+    pub banner: Option<String>,
+    pub description: String,
     pub everyone: u64,
     /// De mayor a menor posición.
     pub roles: Vec<Role>,
@@ -72,8 +75,8 @@ pub async fn get(db: &SqlitePool, guild_id: Id) -> Res<Arc<GuildData>> {
 }
 
 async fn load(db: &SqlitePool, guild_id: Id) -> Res<GuildData> {
-    let (name, owner_id, invite, icon, everyone): (String, Id, String, Option<String>, i64) =
-        sqlx::query_as("SELECT name, owner_id, invite, icon, everyone_perms FROM guilds WHERE id = ?")
+    let (name, owner_id, invite, icon, everyone, banner, description): (String, Id, String, Option<String>, i64, Option<String>, String) =
+        sqlx::query_as("SELECT name, owner_id, invite, icon, everyone_perms, banner, description FROM guilds WHERE id = ?")
             .bind(guild_id)
             .fetch_optional(db)
             .await?
@@ -89,8 +92,8 @@ async fn load(db: &SqlitePool, guild_id: Id) -> Res<GuildData> {
             .bind(guild_id)
             .fetch_all(db)
             .await?;
-    let chans: Vec<(Id, String, String, Option<Id>, i64, String, i64)> = sqlx::query_as(
-        "SELECT id, name, kind, parent_id, position, topic, user_limit FROM channels WHERE guild_id = ? AND kind != 'thread' ORDER BY position, id",
+    let chans: Vec<(Id, String, String, Option<Id>, i64, String, i64, i64)> = sqlx::query_as(
+        "SELECT id, name, kind, parent_id, position, topic, user_limit, slowmode FROM channels WHERE guild_id = ? AND kind != 'thread' ORDER BY position, id",
     )
     .bind(guild_id)
     .fetch_all(db)
@@ -144,6 +147,8 @@ async fn load(db: &SqlitePool, guild_id: Id) -> Res<GuildData> {
         owner_id,
         invite,
         icon,
+        banner,
+        description,
         everyone: everyone as u64,
         roles: roles
             .into_iter()
@@ -159,7 +164,7 @@ async fn load(db: &SqlitePool, guild_id: Id) -> Res<GuildData> {
         categories: categories.into_iter().map(|(id, name, position)| Category { id, name, position: position as i32 }).collect(),
         channels: chans
             .into_iter()
-            .map(|(id, name, kind, parent_id, position, topic, user_limit)| Channel {
+            .map(|(id, name, kind, parent_id, position, topic, user_limit, slowmode)| Channel {
                 overwrites: by_channel.remove(&id).unwrap_or_default(),
                 id,
                 guild_id,
@@ -169,6 +174,7 @@ async fn load(db: &SqlitePool, guild_id: Id) -> Res<GuildData> {
                 position: position as i32,
                 topic,
                 user_limit: user_limit as u32,
+                slowmode: slowmode as u32,
                 perms: 0,
             })
             .collect(),
@@ -283,6 +289,8 @@ impl GuildData {
             invite: if gperms & perm::CREATE_INVITE != 0 { self.invite.clone() } else { String::new() },
             channels,
             icon: self.icon.clone(),
+            banner: self.banner.clone(),
+            description: self.description.clone(),
             categories: self.categories.clone(),
             roles: self.roles.clone(),
             everyone_perms: self.everyone,

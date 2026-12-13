@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -6,6 +7,11 @@ import { AppState } from "../core/state.slint";
 import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
 import { CallPanel } from "call-panel.slint";
 import { RecordingBar } from "recording-bar.slint";
+import { TypingDots } from "../widgets/typing-dots.slint";
+import { ComposerInput } from "../widgets/composer-input.slint";
+import { NewMessagesBar } from "new-bar.slint";
+import { TrayBar } from "tray-bar.slint";
+import { SkeletonRows } from "../widgets/skeleton.slint";
 
 export component ChatArea inherits VerticalLayout {
     public function scroll-to-bottom() {
@@ -47,8 +53,13 @@ export component ChatArea inherits VerticalLayout {
             clicked => { AppState.load-older(); }
         }
     }
+    Rectangle {
+    vertical-stretch: 1;
+    // Subiste a leer lo viejo: aparece el botón para volver abajo
+    property <bool> away: msgs.content-y > msgs.visible-height - msgs.content-height + 500px;
     msgs := ListView {
-        vertical-stretch: 1;
+        width: 100%;
+        height: 100%;
         for m in AppState.messages: MessageRow {
             m: m;
             flash: AppState.goto-id == m.id;
@@ -83,6 +94,52 @@ export component ChatArea inherits VerticalLayout {
             open-link(url) => { AppState.open-link(url); }
             profile => { AppState.message-profile(m.id); }
         }
+    }
+    jump := Rectangle {
+        property <bool> show: parent.away;
+        width: jump-row.preferred-width + 28px;
+        height: 34px;
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - (self.show ? 14px : 0px);
+        opacity: self.show ? 1 : 0;
+        animate opacity, y { duration: Motion.base; easing: ease-out; }
+        border-radius: 17px;
+        background: jump-ta.has-hover ? Theme.accent.brighter(0.12) : Theme.accent;
+        animate background { duration: Motion.fast; }
+        drop-shadow-blur: 14px;
+        drop-shadow-color: #00000080;
+        jump-row := HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 6px;
+            alignment: center;
+            Text {
+                text: "Ir a lo más reciente";
+                color: #ffffff;
+                font-size: 13px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Icon {
+                icon: Icons.arrow-down;
+                size: 15px;
+                tint: #ffffff;
+            }
+        }
+        jump-ta := TouchArea {
+            enabled: jump.show;
+            mouse-cursor: jump.show ? pointer : default;
+            clicked => { root.scroll-to-bottom(); }
+        }
+    }
+    if AppState.history-loading && AppState.messages.length == 0: SkeletonRows {
+        width: parent.width;
+        height: parent.height;
+    }
+    NewMessagesBar {
+        x: 16px;
+        width: parent.width - 32px;
+    }
     }
     // Subiendo archivos
     if AppState.uploading: HorizontalLayout {
@@ -168,14 +225,36 @@ export component ChatArea inherits VerticalLayout {
             }
         }
     }
+    if AppState.slow-hint != "" && AppState.can-send: HorizontalLayout {
+        padding-left: 30px;
+        padding-bottom: 4px;
+        spacing: 6px;
+        Icon {
+            icon: Icons.clock;
+            size: 13px;
+            tint: Theme.faint;
+        }
+        Text {
+            text: AppState.slow-hint;
+            color: Theme.faint;
+            font-size: 12px;
+        }
+    }
+    // Archivos esperando a que envíes
+    if AppState.tray.length > 0: HorizontalLayout {
+        padding-left: 22px;
+        padding-right: 22px;
+        TrayBar { }
+    }
     // Caja de texto
     HorizontalLayout {
         padding-left: 22px;
         padding-right: 22px;
         padding-bottom: 4px;
         Rectangle {
-            height: 52px;
-            border-radius: AppState.reply-active || AppState.edit-active ? 0px : 12px;
+            height: composer.height + 2px;
+            animate height { duration: Motion.fast; }
+            border-radius: AppState.reply-active || AppState.edit-active || AppState.tray.length > 0 ? 0px : 12px;
             border-bottom-left-radius: 12px;
             border-bottom-right-radius: 12px;
             background: Theme.bg-3;
@@ -184,7 +263,8 @@ export component ChatArea inherits VerticalLayout {
                 padding-right: 8px;
                 spacing: 6px;
                 if AppState.can-attach: VerticalLayout {
-                    alignment: center;
+                    alignment: end;
+                    padding-bottom: 9px;
                     IconButton {
                         icon: AppState.uploading ? Icons.refresh : Icons.paperclip;
                         tip: "Adjuntar archivo";
@@ -193,12 +273,15 @@ export component ChatArea inherits VerticalLayout {
                         clicked => { AppState.attach-file(); }
                     }
                 }
-                composer := Input {
+                composer := ComposerInput {
                     horizontal-stretch: 1;
-                    height: 50px;
-                    fill: transparent;
-                    border-width: 0px;
                     font-size: 15px;
+                    suggesting: AppState.suggest-items.length > 0 && !AppState.emoji-open;
+                    suggest-move(d) => {
+                        AppState.suggest-sel = Math.mod(AppState.suggest-sel + d + AppState.suggest-items.length, AppState.suggest-items.length);
+                    }
+                    suggest-accept => { AppState.suggest-pick(AppState.suggest-sel); }
+                    edit-last => { AppState.edit-last(); }
                     text <=> AppState.draft;
                     placeholder: AppState.chat-kind == 2 ? "Mensaje para @" + AppState.dm-peer.name : "Escribe en #" + AppState.chat-title;
                     edited => {
@@ -207,14 +290,15 @@ export component ChatArea inherits VerticalLayout {
                         }
                         AppState.draft-changed(self.text);
                     }
-                    accepted => {
-                        if (self.text != "") {
+                    send => {
+                        if (self.text != "" || AppState.tray.length > 0) {
                             AppState.send-message(self.text);
                         }
                     }
                 }
                 VerticalLayout {
-                    alignment: center;
+                    alignment: end;
+                    padding-bottom: 9px;
                     IconButton {
                         icon: Icons.smile;
                         tip: "Emojis";
@@ -225,8 +309,9 @@ export component ChatArea inherits VerticalLayout {
                     }
                 }
                 // Sin texto: el micrófono graba una nota de voz
-                if AppState.draft == "" && AppState.can-attach: VerticalLayout {
-                    alignment: center;
+                if AppState.draft == "" && AppState.tray.length == 0 && AppState.can-attach: VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 9px;
                     IconButton {
                         icon: Icons.mic;
                         tip: "Grabar nota de voz";
@@ -235,16 +320,17 @@ export component ChatArea inherits VerticalLayout {
                         clicked => { AppState.start-recording(); }
                     }
                 }
-                if AppState.draft != "" || !AppState.can-attach: VerticalLayout {
-                    alignment: center;
+                if AppState.draft != "" || AppState.tray.length > 0 || !AppState.can-attach: VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 9px;
                     IconButton {
                         icon: Icons.send;
                         tip: "Enviar";
                         tip-above: true;
                         icon-size: 20px;
-                        tint: AppState.draft != "" ? Theme.accent : Theme.faint;
+                        tint: AppState.draft != "" || AppState.tray.length > 0 ? Theme.accent : Theme.faint;
                         clicked => {
-                            if (AppState.draft != "") {
+                            if (AppState.draft != "" || AppState.tray.length > 0) {
                                 AppState.send-message(AppState.draft);
                             }
                         }
@@ -280,6 +366,8 @@ export component ChatArea inherits VerticalLayout {
     HorizontalLayout {
         padding-left: 26px;
         height: 22px;
+        spacing: 6px;
+        if AppState.typing-text != "": TypingDots { }
         Text {
             text: AppState.typing-text;
             color: Theme.muted;

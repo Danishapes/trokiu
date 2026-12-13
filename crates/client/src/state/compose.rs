@@ -7,6 +7,10 @@ impl State {
 
     pub fn send_message(&mut self, text: &str) {
         self.clear_suggestions();
+        // Con archivos en la bandeja, el texto va con ellos
+        if self.tray_has_files() && self.editing.is_none() {
+            return self.tray_send();
+        }
         // Emojis de otros servidores: se mandan con su id para que se vean en cualquier chat
         let tagged = self.tag_emojis(text);
         let text = tagged.as_str();
@@ -86,6 +90,9 @@ impl State {
         let on = !self
             .find_msg(message_id)
             .is_some_and(|m| m.reactions.iter().any(|r| r.emoji == emoji && r.users.contains(&me)));
+        if on {
+            self.note_emoji(emoji);
+        }
         self.send(ClientMsg::React { message_id, emoji: emoji.into(), on });
     }
 
@@ -102,6 +109,19 @@ impl State {
         if due {
             self.typing_sent = Some((channel_id, Instant::now()));
             self.send(ClientMsg::Typing { channel_id });
+        }
+    }
+}
+
+impl State {
+    /// ↑ con la caja vacía: edita tu último mensaje de este chat.
+    pub fn edit_last(&mut self) {
+        let (Some(ch), Some(me)) = (self.chat_channel(), self.me_id()) else { return };
+        let last = self.cache.get(&ch).and_then(|c| {
+            c.msgs.iter().rev().find(|m| m.author.id == me && m.call.is_none() && m.forwarded.is_none()).map(|m| m.id)
+        });
+        if let Some(id) = last {
+            self.start_edit(id);
         }
     }
 }

@@ -12,9 +12,15 @@ impl State {
         }
     }
 
+    /// Archivos elegidos, arrastrados o pegados: van a la bandeja de la caja de texto.
+    pub fn upload_paths(&mut self, paths: Vec<std::path::PathBuf>) {
+        self.tray_add(paths);
+    }
+
     /// Sube archivos al chat abierto, uno detrás de otro, mostrando el progreso,
     /// y los manda juntos en un mensaje (de a 10). El texto que tengas escrito va con el primero.
-    pub fn upload_paths(&mut self, paths: Vec<std::path::PathBuf>) {
+    /// `true` = spoiler (se sube como "SPOILER_nombre" y se ve tapado).
+    pub(super) fn upload_now(&mut self, paths: Vec<(std::path::PathBuf, bool)>) {
         let Some(channel_id) = self.chat_channel() else {
             return self.toast("Abre un chat para enviar archivos".into());
         };
@@ -31,11 +37,12 @@ impl State {
             let total = paths.len();
             let mut ids: Vec<String> = Vec::new();
             let mut errors: Vec<String> = Vec::new();
-            for (i, path) in paths.into_iter().enumerate() {
+            for (i, (path, spoiler)) in paths.into_iter().enumerate() {
                 let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let up_name = if spoiler { format!("{}{name}", proto::SPOILER_PREFIX) } else { name.clone() };
                 let label = if total > 1 { format!("Subiendo {name} ({}/{total})", i + 1) } else { format!("Subiendo {name}") };
                 let last = std::cell::Cell::new(-1i32);
-                let res = images::upload(&base, &token, &path, |sent, all| {
+                let res = images::upload_as(&base, &token, &path, &up_name, |sent, all| {
                     let pct = if all > 0 { (sent * 100 / all) as i32 } else { 0 };
                     if pct != last.get() {
                         last.set(pct);
@@ -83,7 +90,7 @@ impl State {
         });
     }
 
-    /// Ctrl+V: si hay archivos o una imagen copiados, se envían. Devuelve si lo manejó.
+    /// Ctrl+V: si hay archivos o una imagen copiados, van a la bandeja. Devuelve si lo manejó.
     pub fn paste(&mut self) -> bool {
         if self.chat_channel().is_none() {
             return false;
@@ -94,35 +101,17 @@ impl State {
             return true;
         }
         let Some((w, h, rgba)) = image else { return false };
-        let (Some(token), Some(channel_id)) = (self.token.clone(), self.chat_channel()) else { return false };
-        let base = self.http.base();
-        let text = self.ui().map(|u| u.global::<AppState>().get_draft().to_string()).unwrap_or_default();
-        if let Some(ui) = self.ui() {
-            ui.global::<AppState>().set_draft("".into());
-            ui.global::<AppState>().set_uploading(true);
-            ui.global::<AppState>().set_upload_text("Enviando la imagen que pegaste".into());
-            ui.global::<AppState>().set_upload_progress(0.3);
+        // La imagen pegada se guarda en un archivo temporal y va a la bandeja como las demás
+        let Some(png) = images::encode_png(w, h, rgba) else {
+            self.toast("No se pudo leer la imagen copiada".into());
+            return true;
+        };
+        let dir = std::env::temp_dir().join("trokiu-pegadas").join(now_ms().to_string());
+        let path = dir.join("imagen.png");
+        match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&path, png)) {
+            Ok(()) => self.tray_add(vec![path]),
+            Err(e) => self.toast(format!("No se pudo guardar la imagen pegada: {e}")),
         }
-        self.uploads += 1;
-        std::thread::spawn(move || {
-            let res = images::encode_png(w, h, rgba)
-                .ok_or_else(|| "No se pudo leer la imagen copiada".to_string())
-                .and_then(|png| images::upload_bytes(&base, &token, "imagen.png", png));
-            let _ = slint::invoke_from_event_loop(move || {
-                with(|s| {
-                    s.uploads = s.uploads.saturating_sub(1);
-                    match res {
-                        Ok(att) => s.send(ClientMsg::Send { channel_id, content: text, reply_to: None, attachment: Some(att.id), attachments: Vec::new() }),
-                        Err(e) => s.toast(e),
-                    }
-                    if s.uploads == 0 {
-                        if let Some(ui) = s.ui() {
-                            ui.global::<AppState>().set_uploading(false);
-                        }
-                    }
-                });
-            });
-        });
         true
     }
 

@@ -1,0 +1,93 @@
+// Caja de texto del chat: varias líneas, Enter envía y Shift+Enter baja de línea.
+// ↑ con la caja vacía edita tu último mensaje; con sugerencias abiertas, ↑ ↓ las
+// recorren y Tab o Enter eligen la marcada.
+import { Theme } from "../theme.slint";
+
+export component ComposerInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <length> font-size: 15px;
+    // Hay sugerencias (@, #, :) a la vista
+    in property <bool> suggesting;
+    // Alto máximo antes de que aparezca el desplazamiento
+    in property <length> box-max: 260px;
+    // Límite de caracteres: cerca del tope aparece cuánto queda
+    in property <int> max-chars: 4000;
+    callback send();
+    callback edited();
+    callback edit-last();
+    callback suggest-move(int);
+    callback suggest-accept();
+    public function focus-input() {
+        ti.focus();
+    }
+    property <length> pad: 14px;
+    property <length> line: root.font-size * 1.45;
+    height: min(root.box-max, max(50px, ti.preferred-height + 2 * root.pad));
+    keys := FocusScope {
+        capture-key-pressed(e) => {
+            if (root.suggesting) {
+                if (e.text == Key.UpArrow) { root.suggest-move(-1); return accept; }
+                if (e.text == Key.DownArrow) { root.suggest-move(1); return accept; }
+                if (e.text == Key.Tab || (e.text == Key.Return && !e.modifiers.shift)) {
+                    root.suggest-accept();
+                    return accept;
+                }
+            }
+            if (e.text == Key.Return && !e.modifiers.shift) {
+                root.send();
+                return accept;
+            }
+            if (e.text == Key.UpArrow && root.text == "") {
+                root.edit-last();
+                return accept;
+            }
+            return reject;
+        }
+        if root.text.character-count > root.max-chars - 300: Text {
+            x: parent.width - self.width - 4px;
+            y: 2px;
+            text: root.max-chars - root.text.character-count;
+            color: root.text.character-count > root.max-chars ? Theme.dnd : Theme.faint;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        flick := Flickable {
+            x: 0;
+            y: root.pad / 2;
+            width: parent.width;
+            height: parent.height - root.pad;
+            content-width: self.width;
+            content-height: ti.height;
+            if ti.text == "": Text {
+                y: (flick.height - self.height) / 2;
+                width: flick.width;
+                text: root.placeholder;
+                color: Theme.faint;
+                font-size: root.font-size;
+                overflow: elide;
+            }
+            ti := TextInput {
+                width: flick.width;
+                height: max(flick.height, self.preferred-height);
+                text <=> root.text;
+                single-line: false;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                color: Theme.text;
+                font-size: root.font-size;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.text;
+                edited => { root.edited(); }
+                // Que el cursor no se esconda cuando el texto es más alto que la caja
+                cursor-position-changed(p) => {
+                    if (p.y + flick.content-y < 0) {
+                        flick.content-y = -p.y;
+                    } else if (p.y + root.line + flick.content-y > flick.height) {
+                        flick.content-y = flick.height - p.y - root.line;
+                    }
+                }
+            }
+        }
+    }
+}

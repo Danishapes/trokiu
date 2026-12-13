@@ -1,0 +1,20 @@
+// Tres puntitos que saltan mientras alguien escribe. Solo existe (y solo
+// redibuja) mientras se muestra; con "Reducir el movimiento" quedan quietos.
+import { Theme } from "../theme.slint";
+
+export component TypingDots inherits HorizontalLayout {
+    property <float> t: Theme.reduce-motion ? 0 : animation-tick() / 1ms;
+    spacing: 3px;
+    alignment: center;
+    for i in 3: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            property <float> wave: max(0, sin((root.t * 0.33 - i * 70) * 1deg));
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.text;
+            opacity: 0.35 + 0.65 * self.wave;
+        }
+    }
+}

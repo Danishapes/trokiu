@@ -4,10 +4,14 @@ import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
 import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
 import { Prefs } from "prefs.slint";
+import { Motion } from "motion.slint";
+import { Tip } from "../widgets.slint";
 
 
 export component RailItem inherits Rectangle {
     in property <string> label;
+    /// Nombre que sale a la derecha al pasar el ratón.
+    in property <string> name;
     in property <image> icon;
     in property <bool> is-logo;
     in property <bool> is-add;
@@ -31,11 +35,14 @@ export component RailItem inherits Rectangle {
         border-radius: 2px;
         background: #ffffff;
         visible: root.active || root.unread || ta.has-hover;
-        animate height { duration: Theme.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+        animate height { duration: Motion.base; easing: ease-out; }
     }
     Rectangle {
         border-radius: root.active || ta.has-hover ? Theme.r(15px) : min(24px, Theme.r(24px));
-        animate border-radius { duration: Theme.reduce-motion ? 0ms : 140ms; }
+        animate border-radius, background { duration: Motion.base; easing: ease-out; }
+        // Al apretar se hunde un poco
+        y: ta.pressed ? 1px : 0px;
+        animate y { duration: Motion.fast; }
         background: root.is-logo ? (root.active || ta.has-hover ? Theme.accent-grad : Theme.bg-3)
             : root.is-add ? (ta.has-hover ? Theme.ok : Theme.bg-3)
             : root.active || ta.has-hover ? root.tint : Theme.bg-3;
@@ -97,6 +104,17 @@ export component RailItem inherits Rectangle {
                 root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }
+        changed has-hover => {
+            if (self.has-hover && root.name != "") {
+                Tip.text = root.name;
+                Tip.right = true;
+                Tip.above = false;
+                Tip.x = root.absolute-position.x + root.width;
+                Tip.y = root.absolute-position.y + root.height / 2;
+            } else if (Tip.text == root.name) {
+                Tip.text = "";
+            }
+        }
     }
 }
 
@@ -108,6 +126,7 @@ export component Tab inherits Rectangle {
     height: 30px;
     border-radius: 7px;
     background: root.active ? Theme.active : ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: Motion.fast; }
     HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
@@ -142,6 +161,7 @@ export component MenuItem inherits Rectangle {
     height: self.hint != "" ? 46px : 36px;
     border-radius: 6px;
     background: ta.has-hover ? (root.danger ? Theme.dnd : Theme.accent) : transparent;
+    animate background { duration: Motion.fast; }
     HorizontalLayout {
         padding-left: 10px;
         padding-right: 10px;
@@ -183,6 +203,11 @@ export component MenuItem inherits Rectangle {
 }
 
 export component Card inherits Rectangle {
+    // Se abre con un fundido y un pequeño ascenso
+    property <bool> shown;
+    init => { self.shown = true; }
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.slow; easing: ease-out; }
     background: Theme.bg-1;
     border-radius: Theme.r(14px);
     border-width: 1px;
@@ -193,7 +218,10 @@ export component Card inherits Rectangle {
 
 export component Scrim inherits Rectangle {
     callback dismiss();
-    background: #000000b0;
+    property <bool> shown;
+    init => { self.shown = true; }
+    background: self.shown ? #000000b0 : #00000000;
+    animate background { duration: Motion.slow; }
     TouchArea {
         clicked => { root.dismiss(); }
     }

@@ -104,6 +104,17 @@ export component HeaderChannel inherits HorizontalLayout {
             text <=> AppState.search-query;
             placeholder: "Buscar en " + AppState.guild-name;
             accepted => { AppState.run-search(self.text); }
+            // Al entrar se abre el panel con los filtros
+            changed focused => {
+                if (self.focused && AppState.side-panel != 2) {
+                    AppState.side-panel = 2;
+                }
+            }
+            edited => {
+                if (AppState.side-panel != 2) {
+                    AppState.side-panel = 2;
+                }
+            }
         }
     }
 }
@@ -183,6 +194,17 @@ export component HeaderDm inherits HorizontalLayout {
             text <=> AppState.search-query;
             placeholder: "Buscar";
             accepted => { AppState.run-search(self.text); }
+            // Al entrar se abre el panel con los filtros
+            changed focused => {
+                if (self.focused && AppState.side-panel != 2) {
+                    AppState.side-panel = 2;
+                }
+            }
+            edited => {
+                if (AppState.side-panel != 2) {
+                    AppState.side-panel = 2;
+                }
+            }
         }
     }
 }

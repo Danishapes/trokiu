@@ -74,7 +74,7 @@ impl State {
         self.view = View::Home;
         self.current_dm = None;
         self.cur_channel = None;
-        for m in [&self.m_dms, &self.m_f_online, &self.m_f_all, &self.m_f_pending, &self.m_mem_on, &self.m_mem_off] {
+        for m in [&self.m_dms, &self.m_f_online, &self.m_f_all, &self.m_f_pending, &self.m_f_active, &self.m_mem_on, &self.m_mem_off] {
             m.set_vec(Vec::new());
         }
         self.m_guilds.set_vec(Vec::new());

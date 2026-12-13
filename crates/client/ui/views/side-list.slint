@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -53,7 +54,7 @@ export component SideList inherits Flickable {
         if AppState.view == 0: VerticalLayout {
             spacing: 2px;
             for d in AppState.dms: PersonRow {
-                menu(x, y) => { AppState.open-ctx("user", d.id, x, y); }
+                menu(x, y) => { AppState.open-ctx("dm", d.channel, x, y); }
                 p: d;
                 active: d.channel == AppState.current-dm;
                 avatar-size: 32px;
@@ -141,6 +142,7 @@ export component SideList inherits Flickable {
                     Rectangle {
                         border-radius: 6px;
                         background: vu-ta.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.fast; }
                     }
                     HorizontalLayout {
                         padding-left: 34px;

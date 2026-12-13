@@ -120,6 +120,9 @@ async fn connection(socket: WebSocket, app: Arc<App>) {
     let _ = tx.try_send(encode(&ServerMsg::Ready { user: user.clone(), token, guilds, friends, dms, status: pref, totp, blocked, unread }));
     let _ = tx.try_send(encode(&ServerMsg::MyPrivacy(privacy)));
     let _ = tx.try_send(encode(&ServerMsg::MyProfile(profile)));
+    // Ajustes de la cuenta (siempre, aunque estén vacíos: la app espera esto para guardar los suyos)
+    let data = db::synced(&app.db, user.id).await.unwrap_or_default();
+    let _ = tx.try_send(encode(&ServerMsg::Synced { data }));
     // Quién está ahora mismo en salas de voz que te interesan
     for channel_id in app.voice.active_channels(user.id, &guild_ids, &dm_ids) {
         if !visible.contains(&channel_id) && !dm_ids.contains(&channel_id) {
@@ -231,6 +234,9 @@ async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMsg) -> Res<O
             | ClientMsg::GuildDelete { .. }
             | ClientMsg::Members { .. }
             | ClientMsg::GuildIcon { .. }
+            | ClientMsg::GuildBanner { .. }
+            | ClientMsg::GuildDescription { .. }
+            | ClientMsg::GuildTransfer { .. }
             | ClientMsg::ChannelRename { .. }) => servers::handle(app, me, conn, m).await,
         m @ (ClientMsg::Kick { .. }
             | ClientMsg::Ban { .. }
@@ -252,6 +258,7 @@ async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMsg) -> Res<O
             | ClientMsg::Forward { .. }
             | ClientMsg::Inbox { .. }
             | ClientMsg::MarkRead { .. }
+            | ClientMsg::MarkUnread { .. }
             | ClientMsg::History { .. }
             | ClientMsg::Send { .. }
             | ClientMsg::EditMessage { .. }
@@ -272,6 +279,9 @@ async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMsg) -> Res<O
             | ClientMsg::GroupCreate { .. }
             | ClientMsg::GroupAdd { .. }
             | ClientMsg::GroupRename { .. }
+            | ClientMsg::GroupIcon { .. }
+            | ClientMsg::GroupKick { .. }
+            | ClientMsg::GroupOwner { .. }
             | ClientMsg::GroupLeave { .. }
             | ClientMsg::FriendRequest { .. }
             | ClientMsg::FriendAccept { .. }
@@ -294,7 +304,8 @@ async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMsg) -> Res<O
             | ClientMsg::SetGuildAvatar { .. }
             | ClientMsg::EmojiLookup { .. }
             | ClientMsg::Sessions { .. }
-            | ClientMsg::SessionRevoke { .. }) => settings::handle(app, me, conn, m).await,
+            | ClientMsg::SessionRevoke { .. }
+            | ClientMsg::SaveSynced { .. }) => settings::handle(app, me, conn, m).await,
     }
 }
 

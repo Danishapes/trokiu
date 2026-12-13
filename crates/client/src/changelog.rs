@@ -16,6 +16,24 @@ pub struct Release {
 
 pub const RELEASES: &[Release] = &[
     Release {
+        version: "0.9.14",
+        date: "11 de diciembre de 2026",
+        title: "Buscador nuevo, mensajes de varias líneas y banner del servidor",
+        items: &[
+            "Buscador de mensajes: no distingue tildes ni mayúsculas, busca palabras sueltas y admite filtros (de:, en:, tiene:, menciona:, antes:, después:, durante: y fijado:). Resultados por páginas, con orden y las palabras resaltadas.",
+            "Caja de texto de varias líneas: Enter envía y Shift+Enter baja de línea. La flecha ↑ edita tu último mensaje y Esc cancela.",
+            "Bandeja de archivos: lo que adjuntas, arrastras o pegas espera arriba de la caja de texto; se puede quitar o marcar como spoiler.",
+            "Banner, ícono y descripción del servidor en Ajustes del servidor → Vista general. Los grupos pueden tener foto, y su dueño puede quitar a alguien o pasarle el grupo.",
+            "Silenciar canales, privados y servidores por un tiempo (15 minutos a 24 horas) e ignorar @everyone o las menciones de rol por servidor.",
+            "Mensajes: marcar como no leído, copiar el enlace de un mensaje, #canales que se abren con un clic, listas numeradas, [texto](enlace) y texto pequeño con -#.",
+            "Barra de mensajes nuevos al entrar a un chat, emojis usados hace poco y Alt+↑/↓ para cambiar de canal (con Shift, al siguiente sin leer; con Ctrl, de servidor).",
+            "Amigos: panel Activo ahora con quién juega o está en una sala de voz. Los privados se pueden cerrar desde el clic derecho.",
+            "Servidores: modo lento por canal, ceder el servidor a otro miembro, y los silencios y avisos se guardan en la cuenta (iguales en cualquier equipo).",
+            "Animaciones en botones, menús, avisos, reacciones y ventanas, y botón para volver a lo más reciente del chat.",
+        ],
+        notify: true,
+    },
+    Release {
         version: "0.9.13",
         date: "11 de diciembre de 2026",
         title: "Notas de voz y spoilers",
@@ -243,8 +261,9 @@ mod tests {
 
     #[test]
     fn fix_releases_do_not_show_the_sheet() {
-        assert!(!worth_showing(&RELEASES[1..], "0.9.10"), "0.9.11 y 0.9.12 son solo correcciones");
+        assert!(!worth_showing(&RELEASES[2..], "0.9.10"), "0.9.11 y 0.9.12 son solo correcciones");
         assert!(worth_showing(RELEASES, "0.9.12"), "0.9.13 trae notas de voz");
+        assert!(worth_showing(RELEASES, "0.9.13"), "0.9.14 trae el banner del servidor");
         assert!(worth_showing(RELEASES, "0.9.9"), "desde 0.9.9 hay cancelación de eco");
         assert!(!worth_showing(RELEASES, CURRENT));
     }

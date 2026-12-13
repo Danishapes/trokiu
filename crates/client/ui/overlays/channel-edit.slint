@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -36,6 +37,13 @@ export component ChannelEdit inherits Rectangle {
             if !AppState.ce-voice: Input {
                 text <=> AppState.ce-topic;
                 placeholder: "De qué se habla aquí (se ve arriba del chat)";
+            }
+            if !AppState.ce-voice: SectionTitle {
+                text: "MODO LENTO";
+            }
+            if !AppState.ce-voice: ComboBox {
+                model: AppState.ce-slow-names;
+                current-index <=> AppState.ce-slow;
             }
             if AppState.ce-voice: HorizontalLayout {
                 spacing: 12px;
@@ -108,6 +116,7 @@ export component ChannelEdit inherits Rectangle {
                         Rectangle {
                             border-radius: 6px;
                             background: cr-ta.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.fast; }
                         }
                         HorizontalLayout {
                             padding-left: 8px;

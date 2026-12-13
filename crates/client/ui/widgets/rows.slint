@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, SourceItem } from "items.slint";
 import { Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle } from "basic.slint";
@@ -22,6 +23,7 @@ export component NavRow inherits Rectangle {
     height: 34px;
     border-radius: 7px;
     background: root.active ? Theme.active : ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: Motion.fast; }
     ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
@@ -81,6 +83,7 @@ export component PersonRow inherits Rectangle {
     height: root.avatar-size + 12px;
     border-radius: 8px;
     background: root.active ? Theme.active : ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: Motion.fast; }
     ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }

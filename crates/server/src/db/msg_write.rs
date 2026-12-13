@@ -16,6 +16,7 @@ pub async fn send_message(
         return Err(ApiErr::bad("En un canal de voz no se escriben mensajes"));
     }
     access.require(perm::SEND, "No tienes permiso para escribir en este canal")?;
+    slowmode_wait(db, author.id, channel_id, &access).await?;
     if !files.is_empty() {
         access.require(perm::ATTACH, "No tienes permiso para mandar archivos en este canal")?;
     }
@@ -26,7 +27,7 @@ pub async fn send_message(
     if files.is_empty() {
         proto::clean_message(content).map_err(ApiErr::bad)?;
     } else if content.chars().count() > proto::MAX_MESSAGE_CHARS {
-        return Err(ApiErr::bad("El mensaje es muy largo (máx. 2000)"));
+        return Err(ApiErr::bad("El mensaje es muy largo (máx. 4000 caracteres)"));
     }
     for f in files {
         let ok: Option<(String,)> = sqlx::query_as("SELECT id FROM files WHERE id = ? AND owner_id = ? AND gone = 0")
@@ -285,4 +286,26 @@ pub async fn react(db: &SqlitePool, user: Id, message_id: Id, emoji: &str, on: b
     .execute(db)
     .await?;
     Ok((load_message(db, message_id).await?, access))
+}
+
+/// Modo lento: si la persona escribió hace muy poco en este canal, cuánto falta.
+/// Quien modera los mensajes o los canales no lo tiene.
+async fn slowmode_wait(db: &SqlitePool, user: Id, channel_id: Id, access: &Access) -> Res<()> {
+    if access.perms & (perm::MANAGE_MESSAGES | perm::MANAGE_CHANNELS) != 0 {
+        return Ok(());
+    }
+    let slow: Option<(i64,)> = sqlx::query_as("SELECT slowmode FROM channels WHERE id = ?").bind(channel_id).fetch_optional(db).await?;
+    let slow = slow.map_or(0, |r| r.0);
+    if slow <= 0 {
+        return Ok(());
+    }
+    let last: (Option<i64>,) = sqlx::query_as("SELECT MAX(created_at) FROM messages WHERE channel_id = ? AND author_id = ?")
+        .bind(channel_id)
+        .bind(user)
+        .fetch_one(db)
+        .await?;
+    match last.0.map(|t| t + slow * 1000 - now_ms()) {
+        Some(wait) if wait > 0 => Err(ApiErr::new("slowmode", format!("Modo lento: espera {} s para volver a escribir", (wait + 999) / 1000))),
+        _ => Ok(()),
+    }
 }

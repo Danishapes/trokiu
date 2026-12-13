@@ -68,8 +68,8 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
             push_guild(app, g).await;
             Ok(None)
         }
-        ClientMsg::ChannelEdit { channel_id, name, topic, user_limit, parent_id, overwrites } => {
-            let e = admin::ChannelEdit { name: &name, topic: &topic, user_limit, parent_id, overwrites: &overwrites };
+        ClientMsg::ChannelEdit { channel_id, name, topic, user_limit, parent_id, overwrites, slowmode } => {
+            let e = admin::ChannelEdit { name: &name, topic: &topic, user_limit, parent_id, overwrites: &overwrites, slowmode };
             let guild_id = admin::channel_edit(db, me.id, channel_id, e).await?;
             push_guild(app, guild_id).await;
             // Si ahora es privado, quien ya no lo ve sale de la voz
@@ -131,6 +131,22 @@ pub(super) async fn handle(app: &Arc<App>, me: &User, conn: &Conn, msg: ClientMs
 
         ClientMsg::GuildIcon { guild_id, icon } => {
             db::set_guild_icon(db, me.id, guild_id, icon.as_deref()).await?;
+            push_guild(app, guild_id).await;
+            Ok(None)
+        }
+        ClientMsg::GuildBanner { guild_id, banner } => {
+            db::set_guild_banner(db, me.id, guild_id, banner.as_deref()).await?;
+            push_guild(app, guild_id).await;
+            Ok(None)
+        }
+        ClientMsg::GuildTransfer { guild_id, user_id } => {
+            let name = db::transfer_guild(db, me.id, guild_id, user_id).await?;
+            push_guild(app, guild_id).await;
+            app.hub.send_to(&[user_id], &ServerMsg::Info { message: format!("{} te cedió el servidor {name}", me.username) });
+            Ok(None)
+        }
+        ClientMsg::GuildDescription { guild_id, description } => {
+            db::set_guild_description(db, me.id, guild_id, &description).await?;
             push_guild(app, guild_id).await;
             Ok(None)
         }

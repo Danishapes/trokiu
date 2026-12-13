@@ -1,4 +1,5 @@
 // "Todo incluido": lo que trae Trokiu sin pagar nada.
+import { Motion } from "../../core/motion.slint";
 import { Theme, Icons } from "../../theme.slint";
 import { Icon, Btn } from "../../widgets.slint";
 import { AppState } from "../../core/state.slint";
@@ -56,6 +57,7 @@ export component SettingsPerks inherits VerticalLayout {
         Rectangle {
             border-radius: 10px;
             background: ta.has-hover && p.tab >= 0 ? Theme.hover : Theme.bg-1;
+            animate background { duration: Motion.fast; }
             border-width: 1px;
             border-color: Theme.border;
         }

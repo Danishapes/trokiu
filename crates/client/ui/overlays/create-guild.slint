@@ -1,5 +1,6 @@
 // Crear un servidor: primero se elige una plantilla (o desde cero), después el
 // nombre. Abajo, unirse con un código de invitación.
+import { Motion } from "../core/motion.slint";
 import { Theme, Icons } from "../theme.slint";
 import { Icon, Btn, Input } from "../widgets.slint";
 import { AppState } from "../core/state.slint";
@@ -28,6 +29,7 @@ component TemplateRow inherits TouchArea {
         border-width: 1px;
         border-color: root.has-hover ? Theme.accent.with-alpha(0.6) : Theme.border;
         background: root.has-hover ? Theme.hover : Theme.bg-2;
+        animate background { duration: Motion.fast; }
     }
     HorizontalLayout {
         padding-left: 12px;

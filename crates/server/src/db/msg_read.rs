@@ -1,4 +1,4 @@
-//! Leer mensajes: historial, fijados y búsqueda.
+//! Leer mensajes: historial y fijados (la búsqueda está en search.rs).
 
 use super::*;
 
@@ -191,52 +191,6 @@ pub async fn pins(db: &SqlitePool, user: Id, channel_id: Id) -> Res<Vec<Message>
     .bind(channel_id)
     .fetch_all(db)
     .await?;
-    let mut msgs: Vec<Message> = rows.iter().map(row_message).collect();
-    enrich(db, &mut msgs).await?;
-    Ok(msgs)
-}
-
-/// Busca texto en un servidor (todos sus canales de texto) o en un privado. Máximo 50 resultados.
-pub async fn search(db: &SqlitePool, user: Id, guild_id: Option<Id>, channel_id: Option<Id>, query: &str) -> Res<Vec<Message>> {
-    let q = query.trim();
-    if q.chars().count() < 2 || q.chars().count() > 100 {
-        return Err(ApiErr::bad("Escribe entre 2 y 100 letras para buscar"));
-    }
-    let like = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
-    let rows = match (guild_id, channel_id) {
-        (Some(g), _) => {
-            let gd = guild::get(db, g).await?;
-            if !gd.is_member(user) {
-                return Err(ApiErr::forbidden("No eres miembro de ese servidor"));
-            }
-            // Solo en los canales de texto que puede ver (los ids son números: van directo)
-            let ids: Vec<String> = gd
-                .channels
-                .iter()
-                .filter(|c| c.kind == ChannelKind::Text && gd.has(user, Some(c.id), perm::VIEW))
-                .map(|c| c.id.to_string())
-                .collect();
-            if ids.is_empty() {
-                return Ok(Vec::new());
-            }
-            sqlx::query(&format!(
-                "{MSG_SELECT} WHERE m.channel_id IN ({}) AND m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 50",
-                ids.join(",")
-            ))
-            .bind(&like)
-            .fetch_all(db)
-            .await?
-        }
-        (None, Some(c)) => {
-            channel_access(db, user, c).await?;
-            sqlx::query(&format!("{MSG_SELECT} WHERE m.channel_id = ? AND m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 50"))
-                .bind(c)
-                .bind(&like)
-                .fetch_all(db)
-                .await?
-        }
-        _ => return Err(ApiErr::bad("¿Dónde buscar?")),
-    };
     let mut msgs: Vec<Message> = rows.iter().map(row_message).collect();
     enrich(db, &mut msgs).await?;
     Ok(msgs)

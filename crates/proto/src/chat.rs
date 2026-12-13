@@ -48,6 +48,12 @@ pub struct Guild {
     /// Id del archivo del ícono del servidor (si tiene).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Imagen grande arriba de la lista de canales (v0.9.14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner: Option<String>,
+    /// De qué trata el servidor (v0.9.14).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
     #[serde(default)]
     pub categories: Vec<Category>,
     #[serde(default)]
@@ -80,6 +86,9 @@ pub struct Channel {
     /// Máximo de personas en un canal de voz (0 = sin límite).
     #[serde(default)]
     pub user_limit: u32,
+    /// Modo lento: segundos entre mensajes de una misma persona (0 = apagado).
+    #[serde(default)]
+    pub slowmode: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overwrites: Vec<Overwrite>,
     /// Tus permisos en este canal.

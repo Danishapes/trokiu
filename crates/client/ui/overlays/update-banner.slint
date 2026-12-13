@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { Theme, Icons } from "../theme.slint";
 import { Icon } from "../widgets.slint";
 import { AppState } from "../core/state.slint";
@@ -30,6 +31,7 @@ export component UpdateBar inherits Rectangle {
                 border-width: 1px;
                 border-color: #ffffff;
                 background: ta.has-hover ? #ffffff33 : transparent;
+                animate background { duration: Motion.fast; }
                 label := Text {
                     text: "Actualizar ahora";
                     color: #ffffff;

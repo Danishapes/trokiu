@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -44,6 +45,7 @@ export component Soundboard inherits Rectangle {
                         visible: self.idx < AppState.sounds.length;
                         border-radius: 8px;
                         background: snd-ta.pressed ? Theme.accent : snd-ta.has-hover ? Theme.active : Theme.bg-3;
+                        animate background { duration: Motion.fast; }
                         HorizontalLayout {
                             padding-left: 10px;
                             padding-right: 10px;

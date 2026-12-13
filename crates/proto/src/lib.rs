@@ -11,6 +11,8 @@ pub type Id = i64;
 /// Largo máximo de un mensaje.
 pub const MAX_MESSAGE_CHARS: usize = 4000;
 pub const HISTORY_PAGE: u32 = 50;
+/// Resultados por página del buscador.
+pub const SEARCH_PAGE: u32 = 25;
 /// Tamaño máximo de un archivo adjunto (4 GB).
 pub const MAX_UPLOAD: u64 = 4 * 1024 * 1024 * 1024;
 /// Hasta este tamaño un archivo es "normal": dura 30 días en el servidor.
@@ -55,6 +57,10 @@ pub fn emoji_char(name: &str) -> Option<String> {
 
 /// Máximo de archivos en un mensaje.
 pub const MAX_ATTACHMENTS: usize = 10;
+/// Un archivo cuyo nombre empieza así se ve tapado (spoiler) hasta que le den clic.
+pub const SPOILER_PREFIX: &str = "SPOILER_";
+/// Opciones del modo lento (segundos).
+pub const SLOWMODE_STEPS: &[u32] = &[0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "t", content = "d")]
@@ -146,8 +152,20 @@ pub enum ClientMsg {
     // Más cosas de mensajes y servidores
     Pin { message_id: Id, on: bool },
     Pins { channel_id: Id },
-    /// Busca en un servidor (todos sus canales de texto) o en un privado.
-    Search { guild_id: Option<Id>, channel_id: Option<Id>, query: String },
+    /// Busca en un servidor (todos sus canales de texto y sus hilos) o en un privado.
+    /// `query` admite filtros (ver `search::parse`); `order`: 0 recientes · 1 antiguos · 2 relevancia.
+    /// `tz`: minutos que la hora local va por delante de UTC (para antes:/después:/durante:).
+    Search {
+        guild_id: Option<Id>,
+        channel_id: Option<Id>,
+        query: String,
+        #[serde(default)]
+        offset: u32,
+        #[serde(default)]
+        order: u8,
+        #[serde(default)]
+        tz: i32,
+    },
     GuildIcon { guild_id: Id, icon: Option<String> },
     ChannelRename { channel_id: Id, name: String },
     Profile { user_id: Id },
@@ -186,6 +204,9 @@ pub enum ClientMsg {
         user_limit: u32,
         parent_id: Option<Id>,
         overwrites: Vec<Overwrite>,
+        /// Modo lento en segundos (0 = apagado).
+        #[serde(default)]
+        slowmode: u32,
     },
     ChannelMove { channel_id: Id, up: bool },
     // ----- v0.7: mensajes -----
@@ -236,6 +257,21 @@ pub enum ClientMsg {
     /// Dispositivos con la sesión abierta.
     Sessions,
     SessionRevoke { id: String },
+    // ----- v0.9.14: imagen del servidor y de los grupos -----
+    /// Imagen grande arriba de la lista de canales (None = quitar).
+    GuildBanner { guild_id: Id, banner: Option<String> },
+    GuildDescription { guild_id: Id, description: String },
+    GroupIcon { channel_id: Id, icon: Option<String> },
+    /// El dueño del grupo saca a alguien.
+    GroupKick { channel_id: Id, user_id: Id },
+    /// El dueño le pasa el grupo a otro miembro.
+    GroupOwner { channel_id: Id, user_id: Id },
+    /// Marcar como no leído desde ese mensaje (incluido).
+    MarkUnread { channel_id: Id, message_id: Id },
+    /// Ajustes que viajan con la cuenta (silencios y avisos), en JSON.
+    SaveSynced { data: String },
+    /// Ceder el servidor a otro miembro (solo el dueño).
+    GuildTransfer { guild_id: Id, user_id: Id },
     Ping,
 }
 
@@ -303,7 +339,15 @@ pub enum ServerMsg {
     /// Alguien de tu sala pide una imagen completa de tu video.
     VideoKeyframeRequest,
     Pins { channel_id: Id, messages: Vec<Message> },
-    SearchResults { query: String, messages: Vec<Message> },
+    /// Una página de resultados; `total` cuenta todos los que coinciden.
+    SearchResults {
+        query: String,
+        messages: Vec<Message>,
+        #[serde(default)]
+        total: u32,
+        #[serde(default)]
+        offset: u32,
+    },
     ChannelUpdated(Channel),
     Profile {
         user: User,
@@ -342,6 +386,8 @@ pub enum ServerMsg {
     ReadAck { channel_id: Id },
     /// Tu privacidad o tu perfil completo (al entrar y cuando cambian).
     MyPrivacy(Privacy),
+    /// Ajustes guardados en la cuenta (llega después de Ready; vacío si no hay).
+    Synced { data: String },
     MyProfile(ProfileExtra),
     EmojiInfo { emojis: Vec<Emoji> },
     Sessions { list: Vec<SessionInfo> },
@@ -352,6 +398,7 @@ pub enum ServerMsg {
 mod chat;
 mod people;
 pub mod perm;
+pub mod search;
 mod settings;
 mod templates;
 mod text;

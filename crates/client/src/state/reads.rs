@@ -11,13 +11,17 @@ const RAIL_MAX: usize = 5;
 pub(super) struct Reads {
     /// Canales leídos que falta avisar al servidor (se mandan juntos).
     to_mark: HashSet<Id>,
+    /// Marcado como no leído a mano: no se vuelve a leer solo mientras sigas ahí.
+    pub hold: Option<Id>,
+    /// Chat con la barra "N mensajes nuevos" a la vista.
+    pub new_bar: Option<Id>,
     timer: Timer,
     m_rail: Rc<VecModel<PersonItem>>,
 }
 
 impl Reads {
     pub fn new() -> Self {
-        Self { to_mark: HashSet::new(), timer: Timer::default(), m_rail: model() }
+        Self { to_mark: HashSet::new(), hold: None, new_bar: None, timer: Timer::default(), m_rail: model() }
     }
 
     pub fn attach(&self, ui: &AppWindow) {
@@ -39,6 +43,9 @@ impl State {
 
     /// Lo estás viendo: queda leído aquí y, un momento después, en el servidor.
     pub(super) fn read_now(&mut self, ch: Id) {
+        if self.reads.hold == Some(ch) {
+            return;
+        }
         self.unread.remove(&ch);
         self.reads.to_mark.insert(ch);
         if !self.reads.timer.running() {

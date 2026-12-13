@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ThemeStatus } from "../themes/vitals.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
@@ -17,6 +18,7 @@ export component UserBar inherits Rectangle {
             horizontal-stretch: 1;
             border-radius: 8px;
             background: me-ta.has-hover || AppState.status-menu ? Theme.hover : transparent;
+            animate background { duration: Motion.fast; }
             me-ta := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { AppState.status-menu = !AppState.status-menu; }

@@ -11,6 +11,7 @@ mod ctx_menu;
 mod ctx_actions;
 mod guild_settings;
 mod channel_edit;
+mod keynav;
 
 /// A qué apunta el menú de clic derecho abierto.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,6 +21,8 @@ pub(super) enum CtxTarget {
     Category(Id),
     Guild(Id),
     Message(Id),
+    /// Un privado o grupo de la lista (id del canal).
+    Dm(Id),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -30,6 +33,8 @@ pub(super) enum CtxPage {
     Move,
     Timeout,
     Notify,
+    /// Silenciar por un tiempo (canal o servidor).
+    Mute,
 }
 
 pub(super) enum Prompt {
@@ -46,6 +51,8 @@ pub(super) enum Prompt {
     GroupLeave(Id),
     GroupRename(Id),
     Block(Id),
+    Transfer { guild: Id, user: Id },
+    GroupKick { channel: Id, user: Id },
 }
 
 pub(super) struct Admin {
@@ -423,6 +430,3 @@ impl State {
 
 }
 
-fn now_ms() -> i64 {
-    chrono::Utc::now().timestamp_millis()
-}

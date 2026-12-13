@@ -390,6 +390,8 @@ impl State {
     /// Fila de la lista de privados para un grupo.
     pub(super) fn group_person(&self, d: &Dm, g: &GroupInfo) -> PersonItem {
         let title = self.group_title(g);
+        // Foto del grupo (si le pusieron)
+        let icon = g.icon.as_deref().and_then(|i| self.image(i, "", Kind::Avatar));
         PersonItem {
             id: d.user.id as i32,
             name: title.as_str().into(),
@@ -399,6 +401,8 @@ impl State {
             status_text: format!("{} miembros", g.members.len()).into(),
             channel: d.channel_id as i32,
             unread: self.badge_for(d.channel_id),
+            has_avatar: icon.is_some(),
+            avatar: icon.unwrap_or_default(),
             ..Default::default()
         }
     }

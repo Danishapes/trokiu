@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { Theme, Icons } from "../theme.slint";
 import { Icon } from "../widgets.slint";
 import { Prefs } from "../core/prefs.slint";
@@ -6,6 +7,7 @@ import { Prefs } from "../core/prefs.slint";
 export component StreamerBar inherits Rectangle {
     height: 28px;
     background: ta.has-hover ? #8a6bff : #7b5cff;
+    animate background { duration: Motion.fast; }
     HorizontalLayout {
         alignment: center;
         spacing: 8px;

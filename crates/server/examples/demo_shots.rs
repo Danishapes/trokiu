@@ -54,6 +54,24 @@ async fn say(ws: &mut Ws, channel_id: i64, content: &str, reply_to: Option<i64>)
     }
 }
 
+/// Sube un archivo como `token` (HTTP a mano: los ejemplos no traen cliente HTTP) y devuelve su id.
+async fn upload(host: &str, token: &str, path: &str, name: &str) -> Option<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let body = std::fs::read(path).ok()?;
+    let mut s = TcpStream::connect(host).await.ok()?;
+    let head = format!(
+        "POST /api/upload HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {token}\r\nX-File-Name: {name}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    s.write_all(head.as_bytes()).await.ok()?;
+    s.write_all(&body).await.ok()?;
+    let mut resp = String::new();
+    s.read_to_string(&mut resp).await.ok()?;
+    let json = resp.split("\r\n\r\n").nth(1)?;
+    let v: serde_json::Value = serde_json::from_str(json.trim()).ok()?;
+    v.get("id")?.as_str().map(str::to_owned)
+}
+
 async fn react(ws: &mut Ws, message_id: i64, emoji: &str) {
     send(ws, ClientMsg::React { message_id, emoji: emoji.into(), on: true }).await;
 }
@@ -63,7 +81,7 @@ async fn main() {
     let host = std::env::args().nth(1).unwrap_or_else(|| "127.0.0.1:8721".into());
     let token_file = std::env::args().nth(2).unwrap_or_else(|| "/tmp/demo-token".into());
     let (mut nico, nico_u, token) = account(&host, "nico").await;
-    let (mut sofia, _, _) = account(&host, "sofia").await;
+    let (mut sofia, _, sofia_token) = account(&host, "sofia").await;
     let (mut luis, _, _) = account(&host, "luis").await;
     let (mut maria, _, _) = account(&host, "maria").await;
 
@@ -85,6 +103,14 @@ async fn main() {
         send(ws, ClientMsg::JoinGuild { invite: g.invite.clone() }).await;
         until(ws, "dentro", |m| matches!(m, ServerMsg::GuildAdded(_))).await;
     }
+    // Banner y descripción (v0.9.14): el banner lo genera demo-shots.sh
+    if let Some(path) = std::env::args().nth(3) {
+        match upload(&host, &token, &path, "banner.png").await {
+            Some(id) => send(&mut nico, ClientMsg::GuildBanner { guild_id: g.id, banner: Some(id) }).await,
+            None => println!("no se pudo subir el banner"),
+        }
+    }
+    send(&mut nico, ClientMsg::GuildDescription { guild_id: g.id, description: "Los de siempre: partidas los viernes y planes el finde.".into() }).await;
     let general = g.channels.iter().find(|c| c.name == "general").unwrap().id;
     let planes = g.channels.iter().find(|c| c.name == "planes").unwrap().id;
 
@@ -97,6 +123,16 @@ async fn main() {
     let e = say(&mut luis, general, "el código de la partida privada es `PANAS-2026`", None).await;
     say(&mut maria, general, "@nico no te vayas a dormir otra vez como el viernes", None).await;
     say(&mut sofia, planes, "sábado: cine y después pizza", None).await;
+    say(&mut luis, general, "vi el final de la serie: ||el hermano era el traidor|| no lo puedo creer", None).await;
+    // v0.9.14: imagen spoiler y enlace a un mensaje
+    if let Some(path) = std::env::args().nth(3) {
+        if let Some(id) = upload(&host, &sofia_token, &path, "SPOILER_atardecer.png").await {
+            send(&mut sofia, ClientMsg::Send { channel_id: general, content: "la foto del finde".into(), reply_to: None, attachment: Some(id.clone()), attachments: vec![id] }).await;
+            until(&mut sofia, "foto", |m| matches!(m, ServerMsg::Message(x) if x.content == "la foto del finde")).await;
+        }
+    }
+    say(&mut maria, general, &format!("lo que dijo sofia trokiu://mensaje/{general}/{a}"), None).await;
+    say(&mut maria, general, "plan:\n1. cenar\n2. jugar\n-# si llueve lo movemos", None).await;
     react(&mut luis, a, "like").await;
     react(&mut maria, a, "like").await;
     react(&mut nico, b, "party").await;
@@ -104,6 +140,9 @@ async fn main() {
     react(&mut luis, c, "laugh").await;
     react(&mut maria, d, "love").await;
     react(&mut sofia, e, "eyes").await;
+    // "Activo ahora" en la página de amigos
+    send(&mut sofia, ClientMsg::SetActivity { text: Some("Minecraft".into()) }).await;
+    send(&mut luis, ClientMsg::SetActivity { text: Some("Rocket League".into()) }).await;
     drop(nico); // sus mensajes quedan sin leer en #planes
     std::fs::write(&token_file, &token).unwrap();
     println!("[   0s] LISTO: conversación creada");

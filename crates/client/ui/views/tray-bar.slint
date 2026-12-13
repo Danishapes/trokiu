@@ -1,0 +1,124 @@
+// Bandeja de archivos sobre la caja de texto: miniaturas, quitar y marcar spoiler.
+import { Theme, Icons } from "../theme.slint";
+import { Icon, IconButton } from "../widgets.slint";
+import { TrayItem } from "../core/types.slint";
+import { AppState } from "../core/state.slint";
+import { Motion } from "../core/motion.slint";
+
+component TrayCard inherits Rectangle {
+    in property <TrayItem> f;
+    in property <int> index;
+    property <bool> shown;
+    init => { self.shown = true; }
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.base; }
+    width: 168px;
+    height: 150px;
+    border-radius: Theme.r(10px);
+    background: Theme.bg-2;
+    border-width: 1px;
+    border-color: Theme.border;
+    // Vista previa
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 100px;
+        border-radius: Theme.r(7px);
+        clip: true;
+        background: Theme.bg-0;
+        if root.f.is-image: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.f.image;
+            image-fit: cover;
+        }
+        if !root.f.is-image: Icon {
+            icon: Icons.paperclip;
+            size: 34px;
+            tint: Theme.muted;
+        }
+        // Spoiler: tapado
+        if root.f.spoiler: Rectangle {
+            background: #101014e6;
+            Text {
+                text: "SPOILER";
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 900;
+            }
+        }
+    }
+    Text {
+        x: 10px;
+        y: 114px;
+        width: parent.width - 20px;
+        text: root.f.name;
+        color: Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    Text {
+        x: 10px;
+        y: 130px;
+        text: root.f.size;
+        color: Theme.faint;
+        font-size: 11px;
+    }
+    // Acciones (arriba a la derecha)
+    Rectangle {
+        x: parent.width - self.width - 4px;
+        y: 4px;
+        width: 62px;
+        height: 30px;
+        border-radius: 8px;
+        background: Theme.bg-1;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: #00000060;
+        HorizontalLayout {
+            padding: 1px;
+            IconButton {
+                width: 28px;
+                height: 28px;
+                icon: root.f.spoiler ? Icons.eye : Icons.eye-off;
+                tip: root.f.spoiler ? "Quitar spoiler" : "Marcar como spoiler";
+                tip-above: true;
+                icon-size: 15px;
+                active: root.f.spoiler;
+                clicked => { AppState.tray-spoiler(root.index); }
+            }
+            IconButton {
+                width: 28px;
+                height: 28px;
+                icon: Icons.trash;
+                tip: "Quitar";
+                tip-above: true;
+                icon-size: 15px;
+                danger: true;
+                clicked => { AppState.tray-remove(root.index); }
+            }
+        }
+    }
+}
+
+export component TrayBar inherits Rectangle {
+    height: AppState.tray.length > 0 ? 170px : 0px;
+    animate height { duration: Motion.base; easing: ease-out; }
+    clip: true;
+    background: Theme.bg-3;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    Flickable {
+        content-width: row.preferred-width;
+        row := HorizontalLayout {
+            padding: 10px;
+            spacing: 10px;
+            alignment: start;
+            for f[i] in AppState.tray: TrayCard {
+                f: f;
+                index: i;
+            }
+        }
+    }
+}

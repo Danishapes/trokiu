@@ -118,7 +118,11 @@ impl State {
             }
         }
         let names = self.mention_names(gid);
-        let ctx = markdown::Ctx { mentions: &names, custom: &custom };
+        let channels: Vec<(String, i64)> = gid
+            .and_then(|g| self.guild(g))
+            .map(|g| g.channels.iter().filter(|c| c.kind == ChannelKind::Text).map(|c| (c.name.to_lowercase(), c.id)).collect())
+            .unwrap_or_default();
+        let ctx = markdown::Ctx { mentions: &names, custom: &custom, channels: &channels };
         let mut blocks = markdown::blocks(&m.content, &ctx);
         if m.edited {
             let faint = markdown::Run { text: " (editado)".into(), ..Default::default() };
@@ -159,6 +163,7 @@ impl State {
                         mention: r.mention,
                         link: r.link.into(),
                         space: r.space,
+                        mark: false,
                     })
                     .collect();
                 TextBlock { kind: b.kind, runs: ModelRc::new(VecModel::from(runs)), plain: b.plain.into(), simple: b.simple }
@@ -200,10 +205,11 @@ impl State {
                     loaded,
                     w,
                     h,
-                    name: a.name.as_str().into(),
+                    name: a.name.strip_prefix(proto::SPOILER_PREFIX).unwrap_or(&a.name).into(),
                     size: images::human_size(a.size).into(),
                     note: note.into(),
                     expired,
+                    spoiler: a.name.starts_with(proto::SPOILER_PREFIX),
                 }
             })
             .collect()
@@ -212,10 +218,10 @@ impl State {
     /// ¿Este mensaje me menciona? (por nombre, @everyone/@here o uno de mis roles)
     pub(super) fn mentions_me(&self, m: &Message) -> bool {
         let Some(me) = &self.me else { return false };
-        if proto::mentions(&m.content, &me.username) || m.mention_all {
+        if proto::mentions(&m.content, &me.username) || (m.mention_all && self.everyone_counts(m.channel_id)) {
             return true;
         }
-        if m.mention_roles.is_empty() {
+        if m.mention_roles.is_empty() || !self.role_mentions_count(m.channel_id) {
             return false;
         }
         self.members
@@ -273,6 +279,7 @@ impl State {
         ui.global::<crate::Prefs>().set_super_react(false);
         ui.global::<AppState>().set_emoji_query("".into());
         self.refresh_emoji_items("");
+        self.refresh_recent_emojis();
         ui.global::<AppState>().set_emoji_open(true);
     }
 
@@ -299,6 +306,7 @@ impl State {
 
     pub fn emoji_pick(&mut self, key: &str) {
         let Some(ui) = self.ui() else { return };
+        self.note_emoji(key);
         match self.msgs7.emoji_target {
             Some(EmojiTarget::React(mid)) => {
                 ui.global::<AppState>().set_emoji_open(false);
@@ -421,10 +429,24 @@ impl State {
         }
         self.msgs7.suggest = inserts;
         self.msgs7.m_suggest.set_vec(items);
+        if let Some(ui) = self.ui() {
+            ui.global::<AppState>().set_suggest_sel(0);
+        }
     }
 
     pub fn suggest_pick(&mut self, i: i32) {
         let Some(ins) = self.msgs7.suggest.get(i as usize).cloned() else { return };
+        // :emoji: elegido de la lista: cuenta como usado
+        if let Some(name) = ins.strip_prefix(':').and_then(|s| s.strip_suffix(':')) {
+            let key = if proto::emoji_index(name).is_some() {
+                Some(name.to_owned())
+            } else {
+                self.custom_by_name(self.cur_guild_id(), name).map(|e| format!("c:{}", e.id))
+            };
+            if let Some(k) = key {
+                self.note_emoji(&k);
+            }
+        }
         let Some(ui) = self.ui() else { return };
         let d = ui.global::<AppState>().get_draft().to_string();
         let cut = d.rfind(char::is_whitespace).map_or(0, |p| p + 1);

@@ -158,6 +158,9 @@ pub struct GroupInfo {
     pub name: String,
     pub owner: Id,
     pub members: Vec<User>,
+    /// Foto del grupo (v0.9.14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
 }
 
 /// Sonido de la mesa de sonidos de un servidor.

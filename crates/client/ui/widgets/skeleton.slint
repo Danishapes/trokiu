@@ -1,0 +1,38 @@
+// Renglones de carga mientras llega el historial: círculo + barras que laten.
+import { Theme } from "../theme.slint";
+
+component Bar inherits Rectangle {
+    in property <float> pulse;
+    height: 12px;
+    border-radius: 6px;
+    background: Theme.bg-3.mix(Theme.bg-2, root.pulse);
+}
+
+export component SkeletonRows inherits VerticalLayout {
+    // 0..1..0 cada 1.2 s (sin animación si se pidió reducir movimiento)
+    property <float> pulse: Theme.reduce-motion ? 0.3 : (1 - cos(360deg * mod(animation-tick(), 1200ms) / 1200ms)) / 2;
+    padding: 22px;
+    spacing: 22px;
+    alignment: end;
+    for w in [0.55, 0.8, 0.4, 0.7, 0.5]: HorizontalLayout {
+        spacing: 14px;
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: Theme.bg-3.mix(Theme.bg-2, root.pulse);
+        }
+        VerticalLayout {
+            spacing: 8px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                alignment: start;
+                Bar { width: 110px; pulse: root.pulse; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Bar { width: 520px * w; pulse: root.pulse; }
+            }
+        }
+    }
+}

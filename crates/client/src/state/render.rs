@@ -92,6 +92,7 @@ impl State {
         // Modo streamer: el código no se ve (sí se puede copiar)
         ui.global::<AppState>().set_invite(if self.streamer_hide() { "••••••••".into() } else { g.invite.as_str().into() });
         ui.global::<AppState>().set_is_owner(self.me_id() == Some(g.owner_id));
+        self.apply_guild_look(&ui, g);
         self.apply_guild_perms(&ui, g);
         ui.global::<AppState>().set_guild_notify(self.cfg.guild_notify.get(&id).copied().unwrap_or(0) as i32);
     }
@@ -140,6 +141,7 @@ impl State {
         let items: Vec<PersonItem> = self
             .dms
             .iter()
+            .filter(|d| self.dm_visible(d))
             .map(|d| match &d.group {
                 Some(g) => self.group_person(d, g),
                 None => self.person(&d.user, self.user_status(d.user.id), 0, d.channel_id, self.badge_for(d.channel_id)),
@@ -172,6 +174,7 @@ impl State {
         self.m_f_all.set_vec(friends.iter().map(|f| item(f)).collect::<Vec<_>>());
         self.m_f_pending
             .set_vec(sorted.iter().filter(|f| f.state != FriendState::Friend).map(|f| item(f)).collect::<Vec<_>>());
+        self.refresh_active_now();
     }
 
     pub(super) fn refresh_members(&self) {
@@ -212,6 +215,7 @@ impl State {
 
     pub(super) fn refresh_voice(&self) {
         self.refresh_side_items();
+        self.refresh_active_now();
     }
 
     /// Mosaico de la sala de voz: una tarjeta por persona y otra por cada pantalla compartida.

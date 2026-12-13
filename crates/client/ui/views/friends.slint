@@ -4,6 +4,7 @@ import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon
 import { GuildItem, ChannelItem, VoiceUserItem, VoiceChannelItem, SideItem, CtxItem, RoleItem, PermItem, MemberGroup, EmojiItem, SuggestItem, QsItem, PickItem, FwdItem, Tile, CallPerson } from "../core/types.slint";
 import { AppState } from "../core/state.slint";
 import { RailItem, Tab, MenuItem, Card, Scrim, Field, VideoTileView } from "../core/parts.slint";
+import { ActiveNow } from "active-now.slint";
 
 export component FriendsView inherits Rectangle {
     horizontal-stretch: 1;
@@ -48,7 +49,9 @@ export component FriendsView inherits Rectangle {
             }
         }
     }
-    if AppState.home-tab != 3: VerticalLayout {
+    if AppState.home-tab != 3: HorizontalLayout {
+      VerticalLayout {
+        horizontal-stretch: 1;
         padding-left: 22px;
         padding-right: 22px;
         padding-top: 16px;
@@ -147,5 +150,8 @@ export component FriendsView inherits Rectangle {
                 }
             }
         }
+      }
+      // Columna "Activo ahora" (solo si la ventana es ancha)
+      if root.width > 900px: ActiveNow { }
     }
 }

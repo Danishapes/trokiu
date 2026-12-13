@@ -1,25 +1,36 @@
 // Texto de ayuda de los botones: va encima de todo y
 // nunca se sale de la ventana. No tapa clics: no tiene zona táctil.
+// Aparece con un fundido corto (a la derecha en la barra de servidores).
 import { Tip } from "../widgets.slint";
+import { Motion } from "../core/motion.slint";
+
+component TipBox inherits Rectangle {
+    in property <length> area-w;
+    property <bool> shown;
+    property <length> w: label.preferred-width + (Tip.right ? 26px : 20px);
+    init => { self.shown = true; }
+    x: Tip.right ? Tip.x + 8px + (self.shown ? 0px : -Motion.rise / 2) : clamp(Tip.x - self.w / 2, 6px, root.area-w - self.w - 6px);
+    y: Tip.right ? Tip.y - self.height / 2 : Tip.above ? Tip.y - self.height : Tip.y;
+    width: self.w;
+    height: Tip.right ? 36px : 30px;
+    opacity: self.shown ? 1 : 0;
+    animate opacity, x { duration: Motion.fast; easing: ease-out; }
+    border-radius: 7px;
+    background: #0b0c0f;
+    drop-shadow-blur: 10px;
+    drop-shadow-color: #00000090;
+    label := Text {
+        text: Tip.text;
+        color: #eceef2;
+        font-size: Tip.right ? 14px : 13px;
+        font-weight: Tip.right ? 700 : 600;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+}
 
 export component TipLayer inherits Rectangle {
-    if Tip.text != "": Rectangle {
-        property <length> w: label.preferred-width + 20px;
-        x: clamp(Tip.x - self.w / 2, 6px, root.width - self.w - 6px);
-        y: Tip.above ? Tip.y - self.height : Tip.y;
-        width: self.w;
-        height: 30px;
-        border-radius: 6px;
-        background: #0b0c0f;
-        drop-shadow-blur: 8px;
-        drop-shadow-color: #00000080;
-        label := Text {
-            text: Tip.text;
-            color: #eceef2;
-            font-size: 13px;
-            font-weight: 600;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-        }
+    if Tip.text != "": TipBox {
+        area-w: root.width;
     }
 }

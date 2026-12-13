@@ -381,6 +381,52 @@ pub(super) async fn migrate(db: &SqlitePool) -> Result<(), sqlx::Error> {
         .inspect_err(|_| tracing::error!("falló la migración 9"))?;
         tracing::info!("migración 9: privacidad, perfil completo, foto por servidor y dispositivos");
     }
+
+    if version < 10 {
+        // Banner y descripción del servidor, y foto de los grupos
+        sqlx::raw_sql(
+            "BEGIN;
+             ALTER TABLE guilds ADD COLUMN banner TEXT;
+             ALTER TABLE guilds ADD COLUMN description TEXT NOT NULL DEFAULT '';
+             ALTER TABLE channels ADD COLUMN icon TEXT;
+             PRAGMA user_version = 10;
+             COMMIT;",
+        )
+        .execute(&mut *conn)
+        .await
+        .inspect_err(|_| tracing::error!("falló la migración 10"))?;
+        tracing::info!("migración 10: banner y descripción del servidor, foto de los grupos");
+    }
+
+    if version < 11 {
+        // Índice de texto para el buscador (sin importar tildes ni mayúsculas)
+        sqlx::raw_sql(
+            "BEGIN;
+             CREATE VIRTUAL TABLE messages_fts USING fts5(
+                 content, content='messages', content_rowid='id',
+                 tokenize='unicode61 remove_diacritics 2'
+             );
+             CREATE TRIGGER messages_fts_ai AFTER INSERT ON messages BEGIN
+                 INSERT INTO messages_fts(rowid, content) VALUES (new.id, new.content);
+             END;
+             CREATE TRIGGER messages_fts_ad AFTER DELETE ON messages BEGIN
+                 INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.id, old.content);
+             END;
+             CREATE TRIGGER messages_fts_au AFTER UPDATE OF content ON messages BEGIN
+                 INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.id, old.content);
+                 INSERT INTO messages_fts(rowid, content) VALUES (new.id, new.content);
+             END;
+             INSERT INTO messages_fts(messages_fts) VALUES ('rebuild');
+             ALTER TABLE users ADD COLUMN synced TEXT NOT NULL DEFAULT '';
+             ALTER TABLE channels ADD COLUMN slowmode INTEGER NOT NULL DEFAULT 0;
+             PRAGMA user_version = 11;
+             COMMIT;",
+        )
+        .execute(&mut *conn)
+        .await
+        .inspect_err(|_| tracing::error!("falló la migración 11"))?;
+        tracing::info!("migración 11: índice de texto para el buscador y ajustes en la cuenta");
+    }
     drop(conn);
 
     // Todo servidor tiene al menos una sala de voz

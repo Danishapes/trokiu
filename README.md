@@ -20,12 +20,15 @@ la app usa unos **25–40 MB de RAM** con el chat abierto y el servidor unos **7
 **Mensajes**
 - Servidores con categorías, canales de texto y de voz, y canales privados por rol.
 - Mensajes privados y grupos de hasta 10 personas.
-- Responder (clic en la cita para ir al mensaje original), editar, borrar, reenviar, fijar y buscar.
+- Responder (clic en la cita para ir al mensaje original), editar, borrar, reenviar, fijar, marcar como no leído y copiar el enlace de un mensaje.
+- Caja de texto de varias líneas (Shift+Enter), ↑ para editar tu último mensaje y bandeja de archivos antes de enviar (con spoiler).
+- **Buscador** sin distinguir tildes, con filtros `de:`, `en:`, `tiene:`, `menciona:`, `antes:`, `después:`, `durante:` y `fijado:`, páginas, orden y palabras resaltadas.
 - Reacciones y súper reacciones, emojis propios de cada servidor (usables en cualquier chat), hilos y menciones (`@persona`, `@rol`, `@everyone`).
 - Hasta 10 archivos por mensaje, de hasta 4 GB, arrastrando o pegando; vistas previas de enlaces.
-- Formato de texto: negrita, cursiva, código, citas, enlaces y spoilers (`||texto||`).
+- Formato de texto: negrita, cursiva, código, citas, listas numeradas, `[texto](enlace)`, texto pequeño (`-#`), `#canales` clicables y spoilers (`||texto||`).
 - Notas de voz grabadas desde la caja de texto, y audios (mp3, wav, ogg) que se reproducen en el chat.
 - Mensajes sin leer guardados en el servidor (iguales en cualquier equipo).
+- Silenciar canales, privados y servidores por un tiempo; ignorar @everyone por servidor; Alt+↑/↓ para cambiar de canal.
 
 **Voz y video**
 - Canales de voz y llamadas privadas o en grupo, con timbre y avisos de llamada perdida en el chat.
@@ -34,13 +37,16 @@ la app usa unos **25–40 MB de RAM** con el chat abierto y el servidor unos **7
 - Mesa de sonidos y volumen por persona.
 
 **Comunidad y moderación**
-- Roles con permisos, apodos, expulsar, banear y aislar.
+- Roles con permisos, apodos, expulsar, banear y aislar; modo lento por canal y ceder el servidor.
+- Banner, ícono y descripción del servidor (Ajustes del servidor → Vista general); foto propia para los grupos.
 - Plantillas al crear un servidor (Juegos, Amigos, Estudio, Club, Creadores y Comunidad).
 - Amigos, bloqueos, privacidad (quién te escribe y quién te agrega) y dispositivos con sesión abierta.
+- Panel **Activo ahora** en Amigos: quién está jugando o en una sala de voz.
 
 **La app**
 - Ajustes a pantalla completa: perfil (banner, color, pronombres, sobre mí, foto por servidor), privacidad, sonidos de cada aviso, accesibilidad (tamaño de letra, reducir movimiento), atajos globales, formato de hora, modo streamer y juegos.
 - **Temas**: Oscuro, Claro y Negro, y cuatro temas animados que cambian toda la interfaz (ver abajo).
+- Animaciones suaves en botones, menús, avisos, reacciones y ventanas (se apagan con Reducir movimiento).
 - Junto al reloj de Windows, arranca con el sistema, se actualiza sola y muestra las novedades de cada versión.
 - Verificación en 2 pasos, buscador rápido (Ctrl+K) y notificaciones de Windows.
 

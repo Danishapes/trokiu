@@ -293,9 +293,14 @@ fn upload_reader(base: &str, token: &str, name: &str, len: u64, reader: impl Rea
 }
 
 pub fn upload(base: &str, token: &str, path: &Path, progress: impl Fn(u64, u64)) -> Result<Attachment, String> {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("archivo");
+    upload_as(base, token, path, name, progress)
+}
+
+/// Sube un archivo con otro nombre (p. ej. "SPOILER_foto.png").
+pub fn upload_as(base: &str, token: &str, path: &Path, name: &str, progress: impl Fn(u64, u64)) -> Result<Attachment, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("No se pudo leer el archivo: {e}"))?;
     let len = file.metadata().map(|m| m.len()).unwrap_or(0);
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("archivo");
     upload_reader(base, token, name, len, std::io::BufReader::new(file), progress)
 }
 

@@ -1,0 +1,15 @@
+// Tiempos de las animaciones de la interfaz (v0.9.14). Todo lo que cambia
+// (pasar el ratón, abrir una ventana, aparecer un aviso) se anima con estos
+// tiempos, y con "Reducir el movimiento" quedan en 0: cambia al instante.
+import { Theme } from "../theme.slint";
+
+export global Motion {
+    /// Pasar el ratón, apretar.
+    out property <duration> fast: Theme.reduce-motion ? 0ms : 110ms;
+    /// Cambios de estado, menús.
+    out property <duration> base: Theme.reduce-motion ? 0ms : 170ms;
+    /// Ventanas que se abren, paneles.
+    out property <duration> slow: Theme.reduce-motion ? 0ms : 240ms;
+    /// Cuánto se desliza algo al aparecer.
+    out property <length> rise: Theme.reduce-motion ? 0px : 10px;
+}

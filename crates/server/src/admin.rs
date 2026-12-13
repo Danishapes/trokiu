@@ -328,6 +328,7 @@ pub struct ChannelEdit<'a> {
     pub user_limit: u32,
     pub parent_id: Option<Id>,
     pub overwrites: &'a [Overwrite],
+    pub slowmode: u32,
 }
 
 pub async fn channel_edit(db: &SqlitePool, actor: Id, channel_id: Id, e: ChannelEdit<'_>) -> Res<Id> {
@@ -341,6 +342,8 @@ pub async fn channel_edit(db: &SqlitePool, actor: Id, channel_id: Id, e: Channel
     .map_err(ApiErr::bad)?;
     let topic = proto::clean_topic(e.topic).map_err(ApiErr::bad)?;
     let limit = if kind == ChannelKind::Voice { e.user_limit.min(99) } else { 0 };
+    // Modo lento: solo en texto y con uno de los valores de la lista
+    let slowmode = if kind == ChannelKind::Text && proto::SLOWMODE_STEPS.contains(&e.slowmode) { e.slowmode } else { 0 };
     if let Some(p) = e.parent_id {
         if !g.categories.iter().any(|c| c.id == p) {
             return Err(ApiErr::bad("Esa categoría no existe"));
@@ -363,10 +366,11 @@ pub async fn channel_edit(db: &SqlitePool, actor: Id, channel_id: Id, e: Channel
         }
     }
     let mut tx = db.begin().await?;
-    sqlx::query("UPDATE channels SET name = ?, topic = ?, user_limit = ?, parent_id = ? WHERE id = ?")
+    sqlx::query("UPDATE channels SET name = ?, topic = ?, user_limit = ?, slowmode = ?, parent_id = ? WHERE id = ?")
         .bind(&name)
         .bind(&topic)
         .bind(limit as i64)
+        .bind(slowmode as i64)
         .bind(e.parent_id)
         .bind(channel_id)
         .execute(&mut *tx)

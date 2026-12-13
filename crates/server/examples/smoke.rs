@@ -23,8 +23,8 @@ async fn recv(ws: &mut Ws) -> ServerMsg {
             .unwrap();
         if let Message::Text(t) = msg {
             let m: ServerMsg = serde_json::from_str(t.as_str()).unwrap();
-            // Ajustes propios que llegan al entrar (v0.9.4)
-            if !matches!(m, ServerMsg::MyPrivacy(_) | ServerMsg::MyProfile(_)) {
+            // Ajustes propios que llegan al entrar (v0.9.4; Synced desde 0.9.14)
+            if !matches!(m, ServerMsg::MyPrivacy(_) | ServerMsg::MyProfile(_) | ServerMsg::Synced { .. }) {
                 return m;
             }
         }

@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -63,6 +64,7 @@ export component VoicePanel inherits Rectangle {
                 horizontal-stretch: 1;
                 border-radius: 8px;
                 background: b.on ? (i == 2 ? Theme.ok.with-alpha(0.16) : Theme.accent-grad) : (vb-ta.has-hover ? Theme.active : Theme.bg-3);
+                animate background { duration: Motion.fast; }
                 Icon {
                     icon: b.icon;
                     size: 18px;

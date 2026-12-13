@@ -208,3 +208,8 @@ pub(super) fn copy_to_clipboard(text: &str) -> bool {
 pub(super) fn copy_to_clipboard(_text: &str) -> bool {
     false
 }
+
+/// Ahora, en milisegundos desde 1970.
+pub(super) fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}

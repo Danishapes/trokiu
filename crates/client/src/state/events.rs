@@ -21,6 +21,8 @@ impl State {
         let Some(ui) = self.ui() else { return };
         match m {
             ServerMsg::Ready { user, token, guilds, friends, dms, status, totp, blocked, unread } => {
+                self.synced_reset();
+                self.start_mute_clock();
                 self.on_account(totp, blocked);
                 ui.global::<AppState>().set_need_code(false);
                 ui.global::<AppState>().set_login_code("".into());
@@ -462,11 +464,8 @@ impl State {
                     self.m_pins.set_vec(items);
                 }
             }
-            ServerMsg::SearchResults { messages, .. } => {
-                ui.global::<AppState>().set_searching(false);
-                let items = self.mini_items(&messages);
-                self.m_search.set_vec(items);
-            }
+            ServerMsg::SearchResults { query, messages, total, offset } => self.on_search_results(&query, &messages, total, offset),
+            ServerMsg::Synced { data } => self.on_synced(data),
             ServerMsg::ChannelUpdated(c) => {
                 if let Some(g) = self.guilds.iter_mut().find(|g| g.id == c.guild_id) {
                     if let Some(x) = g.channels.iter_mut().find(|x| x.id == c.id) {

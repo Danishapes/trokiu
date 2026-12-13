@@ -81,3 +81,17 @@ pub async fn mark_guild_read(db: &SqlitePool, user: Id, guild: Id) -> Res<()> {
     .await?;
     Ok(())
 }
+
+/// Marcar como no leído desde ese mensaje: lo leído queda justo antes.
+pub async fn mark_unread(db: &SqlitePool, user: Id, channel: Id, message: Id) -> Res<()> {
+    sqlx::query(
+        "INSERT INTO read_state (user_id, channel_id, last_read) VALUES (?, ?, ?)
+         ON CONFLICT (user_id, channel_id) DO UPDATE SET last_read = excluded.last_read",
+    )
+    .bind(user)
+    .bind(channel)
+    .bind(message - 1)
+    .execute(db)
+    .await?;
+    Ok(())
+}

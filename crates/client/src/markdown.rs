@@ -27,7 +27,7 @@ pub struct Run {
     pub space: bool,
 }
 
-/// 0 texto · 1 código · 2 cita · 3 título grande · 4 título · 5 renglón vacío
+/// 0 texto · 1 código · 2 cita · 3 título grande · 4 título · 5 renglón vacío · 6 texto pequeño (-#)
 #[derive(Debug, Clone, PartialEq)]
 pub struct Block {
     pub kind: i32,
@@ -42,10 +42,25 @@ pub struct Ctx<'a> {
     pub mentions: &'a [String],
     /// Nombre de un emoji del servidor → su clave ("c:12").
     pub custom: &'a dyn Fn(&str) -> Option<String>,
+    /// Canales de texto del servidor (nombre, id) para los #canal.
+    pub channels: &'a [(String, i64)],
+}
+
+/// Comienzo de los enlaces a mensajes: `trokiu://mensaje/<canal>/<mensaje>`.
+pub const MSG_LINK: &str = "trokiu://mensaje/";
+
+/// Enlace a un canal (lo que se ve como #canal).
+pub const CHANNEL_LINK: &str = "trokiu://canal/";
+
+/// Canal y mensaje de un enlace a mensaje.
+pub fn parse_msg_link(url: &str) -> Option<(i64, i64)> {
+    let (c, m) = url.strip_prefix(MSG_LINK)?.split_once('/')?;
+    Some((c.parse().ok()?, m.trim_end_matches('/').parse().ok()?))
 }
 
 pub fn blocks(content: &str, ctx: &Ctx) -> Vec<Block> {
     let mut out = Vec::new();
+    let mut out_number: Option<u32> = None;
     let mut code: Option<Vec<&str>> = None;
     let code_block = |text: String| Block { kind: 1, runs: Vec::new(), plain: text, simple: true };
     for line in content.lines() {
@@ -79,15 +94,25 @@ pub fn blocks(content: &str, ctx: &Ctx) -> Vec<Block> {
             (3, r)
         } else if let Some(r) = t.strip_prefix("## ").or_else(|| t.strip_prefix("### ")) {
             (4, r)
+        } else if let Some(r) = t.strip_prefix("-# ") {
+            (6, r) // texto pequeño
         } else if let Some(r) = t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")) {
             (0, r) // viñeta: se agrega abajo
+        } else if let Some((n, r)) = numbered(t) {
+            out_number = Some(n);
+            (0, r)
         } else {
             (0, t)
         };
+        let number = out_number.take();
         let bullet = kind == 0 && body.len() != t.len();
         let mut runs = inline(body, ctx);
         if bullet {
-            runs.insert(0, Run { text: "•  ".into(), ..Default::default() });
+            let mark = match number {
+                Some(n) => format!("{n}.  "),
+                None => "•  ".into(),
+            };
+            runs.insert(0, Run { text: mark, ..Default::default() });
         }
         let simple = !bullet && runs.iter().all(|r| *r == Run { text: r.text.clone(), ..Default::default() });
         out.push(Block { kind, plain: body.to_owned(), runs: split_words(runs), simple });
@@ -99,6 +124,31 @@ pub fn blocks(content: &str, ctx: &Ctx) -> Vec<Block> {
         out.pop();
     }
     out
+}
+
+/// `[texto](https://url)` al principio: (texto, url, bytes que ocupa).
+fn masked_link(s: &str) -> Option<(&str, &str, usize)> {
+    let inner = s.strip_prefix('[')?;
+    let close = inner.find("](")?;
+    let label = &inner[..close];
+    let after = &inner[close + 2..];
+    let end = after.find(')')?;
+    let url = &after[..end];
+    let ok_url = (url.starts_with("https://") || url.starts_with("http://")) && !url.contains(char::is_whitespace);
+    if label.trim().is_empty() || label.contains('[') || !ok_url {
+        return None;
+    }
+    Some((label, url, 1 + close + 2 + end + 1))
+}
+
+/// "3. texto" o "3) texto": (número, texto).
+fn numbered(t: &str) -> Option<(u32, &str)> {
+    let digits = t.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 || digits > 3 {
+        return None;
+    }
+    let rest = t[digits..].strip_prefix(". ").or_else(|| t[digits..].strip_prefix(") "))?;
+    Some((t[..digits].parse().ok()?, rest))
 }
 
 /// Marcas de formato con pareja dentro de un renglón.
@@ -221,15 +271,26 @@ fn special(r: Run, ctx: &Ctx) -> Vec<Run> {
     while i < t.len() {
         let rest = &t[i..];
         let at_word_start = i == 0 || t[..i].ends_with(char::is_whitespace);
+        // [texto](https://…): enlace con nombre
+        if let Some((label, url, len)) = masked_link(rest) {
+            if !buf.is_empty() {
+                out.push(style(std::mem::take(&mut buf)));
+            }
+            out.push(Run { link: url.to_owned(), ..style(label.to_owned()) });
+            i += len;
+            continue;
+        }
         // Enlace
-        if at_word_start && (rest.starts_with("https://") || rest.starts_with("http://")) {
+        if at_word_start && (rest.starts_with("https://") || rest.starts_with("http://") || rest.starts_with(MSG_LINK)) {
             let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
             let url = rest[..end].trim_end_matches(|c: char| matches!(c, ')' | ']' | '>' | ',' | '.' | '!' | '?' | '"' | '\''));
             if url.len() > 10 {
                 if !buf.is_empty() {
                     out.push(style(std::mem::take(&mut buf)));
                 }
-                out.push(Run { link: url.to_owned(), ..style(url.to_owned()) });
+                // Enlace a un mensaje de Trokiu: se muestra corto
+                let shown = if url.starts_with(MSG_LINK) { "mensaje enlazado ↗".to_owned() } else { url.to_owned() };
+                out.push(Run { link: url.to_owned(), ..style(shown) });
                 i += url.len();
                 continue;
             }
@@ -252,6 +313,24 @@ fn special(r: Run, ctx: &Ctx) -> Vec<Run> {
                 }
                 let end = i + 1 + n.len();
                 out.push(Run { mention: true, ..style(t[i..end].to_owned()) });
+                i = end;
+                continue;
+            }
+        }
+        // #canal (el nombre más largo que calce): se abre con un clic
+        if rest.starts_with('#') && at_word_start && same_len {
+            let lrest = &lower[i + 1..];
+            let best = ctx
+                .channels
+                .iter()
+                .filter(|(n, _)| lrest.starts_with(n.as_str()) && !lrest[n.len()..].chars().next().is_some_and(|c| c.is_alphanumeric() || c == '-' || c == '_'))
+                .max_by_key(|(n, _)| n.len());
+            if let Some((n, id)) = best {
+                if !buf.is_empty() {
+                    out.push(style(std::mem::take(&mut buf)));
+                }
+                let end = i + 1 + n.len();
+                out.push(Run { mention: true, link: format!("{CHANNEL_LINK}{id}"), ..style(t[i..end].to_owned()) });
                 i = end;
                 continue;
             }
@@ -355,7 +434,8 @@ mod tests {
     fn with_ctx<R>(f: impl FnOnce(&Ctx) -> R) -> R {
         let names = vec!["nico".to_string(), "everyone".to_string()];
         let custom = |n: &str| (n == "pana").then(|| "c:7".to_string());
-        f(&Ctx { mentions: &names, custom: &custom })
+        let channels = vec![("general".to_string(), 3), ("planes".to_string(), 4)];
+        f(&Ctx { mentions: &names, custom: &custom, channels: &channels })
     }
 
     fn texts(b: &Block) -> Vec<String> {
@@ -431,5 +511,37 @@ mod tests {
         let custom = |n: &str| (n == "pana").then(|| "c:7".to_string());
         assert_eq!(only_emojis(":fire::like: :pana:", custom).map(|v| v.len()), Some(3));
         assert!(only_emojis("hola :fire:", custom).is_none());
+    }
+
+    #[test]
+    fn numbered_lists_subtext_and_named_links() {
+        with_ctx(|c| {
+            let b = blocks("1. primero\n2) segundo\n-# letra chica\nmira [la página](https://ejemplo.com/a) ya", c);
+            assert_eq!(b[0].runs[0].text.trim(), "1.");
+            assert_eq!(b[1].runs[0].text.trim(), "2.");
+            assert_eq!(b[2].kind, 6);
+            assert!(b[3].runs.iter().any(|r| r.link == "https://ejemplo.com/a" && r.text.starts_with("la")));
+            assert!(!b[3].runs.iter().any(|r| r.text.contains("](")));
+            assert!(blocks("[nada](javascript:x)", c)[0].runs.iter().all(|r| r.link.is_empty()));
+        });
+    }
+
+    #[test]
+    fn channel_mentions_are_links() {
+        with_ctx(|c| {
+            let b = &blocks("nos vemos en #planes, no en #otro", c)[0];
+            assert!(b.runs.iter().any(|r| r.mention && r.link == "trokiu://canal/4" && r.text == "#planes"));
+            assert!(!b.runs.iter().any(|r| r.text.contains("#otro") && r.mention));
+        });
+    }
+
+    #[test]
+    fn message_links_are_short_and_parse() {
+        assert_eq!(parse_msg_link("trokiu://mensaje/12/345"), Some((12, 345)));
+        assert_eq!(parse_msg_link("trokiu://mensaje/12"), None);
+        with_ctx(|c| {
+            let b = &blocks("mira trokiu://mensaje/12/345", c)[0];
+            assert!(b.runs.iter().any(|r| r.link == "trokiu://mensaje/12/345" && r.text.starts_with("mensaje")));
+        });
     }
 }

@@ -17,6 +17,9 @@ impl State {
     }
 
     pub fn open_dm(&mut self, channel: Option<Id>) {
+        if channel != self.current_dm {
+            self.tray_clear();
+        }
         self.view = View::Home;
         self.current_dm = channel;
         self.reply_to = None;
@@ -28,9 +31,15 @@ impl State {
             ui.global::<AppState>().set_reply_active(false);
             ui.global::<AppState>().set_edit_active(false);
         }
+        self.reads.hold = None;
+        // Abrir un privado cerrado lo vuelve a poner en la lista
+        if channel.is_some_and(|c| self.cfg.closed_dms.remove(&c).is_some()) {
+            self.save_config();
+        }
         if let Some(c) = channel {
             let n = self.unread.get(&c).map(|u| u.count).unwrap_or(0);
             self.mark_new(c, n);
+            self.show_new_bar(Some(c), n);
             self.read_now(c);
             self.ensure_history(c);
         }
@@ -68,6 +77,9 @@ impl State {
     }
 
     pub fn select_channel(&mut self, id: Option<Id>) {
+        if id != self.cur_channel && !id.is_some_and(|c| matches!(self.channel_name(c), Some((_, ChannelKind::Voice, _)))) {
+            self.tray_clear();
+        }
         // Un canal de voz no cambia el chat que estás leyendo: te mete a la voz.
         if let Some(cid) = id {
             if matches!(self.channel_name(cid), Some((_, ChannelKind::Voice, _))) {
@@ -84,10 +96,12 @@ impl State {
             ui.global::<AppState>().set_reply_active(false);
             ui.global::<AppState>().set_edit_active(false);
         }
+        self.reads.hold = None;
         if let (View::Guild(g), Some(c)) = (self.view, id) {
             self.last_channel.insert(g, c);
             let n = self.unread.get(&c).map(|u| u.count).unwrap_or(0);
             self.mark_new(c, n);
+            self.show_new_bar(Some(c), n);
             self.read_now(c);
             self.ensure_history(c);
         }

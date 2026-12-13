@@ -12,6 +12,7 @@ impl State {
             "category" => CtxTarget::Category(id),
             "guild" => CtxTarget::Guild(id),
             "message" => CtxTarget::Message(id),
+            "dm" => CtxTarget::Dm(id),
             _ => return,
         };
         self.adm.ctx = Some((target, x, y));
@@ -43,6 +44,7 @@ impl State {
             CtxTarget::Category(c) => self.category_menu(c),
             CtxTarget::Guild(g) => self.guild_ctx_menu(g),
             CtxTarget::Message(m) => self.message_menu(m),
+            CtxTarget::Dm(c) => self.dm_menu(c),
         };
         self.adm.m_ctx.set_vec(items);
     }
@@ -93,7 +95,7 @@ impl State {
                 }
                 return v;
             }
-            CtxPage::Notify | CtxPage::Main => {}
+            CtxPage::Notify | CtxPage::Mute | CtxPage::Main => {}
         }
         v.push(ctx("", &name, 5));
         v.push(ctx("profile", "Perfil", 0));
@@ -114,6 +116,14 @@ impl State {
             let muted = self.cfg.volumes.get(&u).is_some_and(|g| *g < 0.01);
             v.push(check("lmute", "Silenciar (solo para ti)", muted));
             v.push(ctx("volume", "Volumen…", 0));
+        }
+        // Grupo abierto del que eres dueño: sacar o pasarle el grupo
+        if let Some(grp) = self.current_dm.and_then(|c| self.dms.iter().find(|d| d.channel_id == c)).and_then(|d| d.group.as_ref()) {
+            if !is_me && me == Some(grp.owner) && grp.members.iter().any(|m| m.id == u) {
+                v.push(sep());
+                v.push(ctx("group-owner", "Hacer dueño del grupo", 0));
+                v.push(ctx("group-kick", &format!("Quitar a {name} del grupo"), 1));
+            }
         }
         let Some(g) = gid.and_then(|g| self.guild(g)) else { return v };
         if self.member(g.id, u).is_none() && !self.members.get(&g.id).is_some_and(|l| l.is_empty()) && !in_voice.is_some() {
@@ -170,6 +180,9 @@ impl State {
             if p & perm::BAN != 0 {
                 danger.push(ctx("ban", &format!("Banear a {name}"), 1));
             }
+            if me == Some(g.owner_id) {
+                danger.push(ctx("transfer", "Ceder el servidor", 1));
+            }
             if !danger.is_empty() {
                 v.push(sep());
                 v.extend(danger);
@@ -185,10 +198,18 @@ impl State {
     pub(in crate::state) fn channel_menu(&self, c: Id) -> Vec<CtxItem> {
         let mut v = Vec::new();
         let Some((name, kind, Some(g))) = self.channel_name(c) else { return v };
+        if self.adm.page == CtxPage::Mute {
+            return mute_page("SILENCIAR CANAL");
+        }
         let p = self.cperms(c);
         if kind == ChannelKind::Text {
             v.push(ctx("read", "Marcar como leído", 0));
-            v.push(check("mute", "Silenciar canal", self.cfg.muted_channels.contains(&c)));
+            if self.cfg.muted_channels.contains(&c) {
+                let hint = crate::state::mutes::until_text(self.cfg.mute_until.get(&c).copied().unwrap_or(0));
+                v.push(ctx("unmute", &if hint.is_empty() { "Dejar de silenciar".to_owned() } else { format!("Dejar de silenciar ({hint})") }, 0));
+            } else {
+                v.push(ctx("mute", "Silenciar canal", 4));
+            }
         } else if self.my_voice != Some(c) {
             v.push(ctx("join", "Entrar a la voz", 0));
         }
@@ -221,17 +242,29 @@ impl State {
     pub(in crate::state) fn guild_ctx_menu(&self, gid: Id) -> Vec<CtxItem> {
         let Some(g) = self.guild(gid) else { return Vec::new() };
         let mut v = Vec::new();
+        if self.adm.page == CtxPage::Mute {
+            return mute_page("SILENCIAR SERVIDOR");
+        }
         if self.adm.page == CtxPage::Notify {
             v.push(ctx("back", "‹ Volver", 6));
             let cur = self.cfg.guild_notify.get(&gid).copied().unwrap_or(0);
             for (i, n) in ["Todos los mensajes", "Solo @menciones", "Nada"].into_iter().enumerate() {
                 v.push(check(&format!("notify:{i}"), n, cur == i as u8));
             }
+            v.push(sep());
+            v.push(check("no-everyone", "Ignorar @everyone y @here", self.cfg.no_everyone.contains(&gid)));
+            v.push(check("no-roles", "Ignorar menciones de rol", self.cfg.no_role_mentions.contains(&gid)));
             return v;
         }
         v.push(ctx("", &g.name, 5));
         v.push(ctx("read-all", "Marcar todo como leído", 0));
         v.push(ctx("notify", "Avisos", 4));
+        if let Some(until) = self.cfg.muted_guilds.get(&gid) {
+            let hint = crate::state::mutes::until_text(*until);
+            v.push(ctx("unmute", &if hint.is_empty() { "Dejar de silenciar".to_owned() } else { format!("Dejar de silenciar ({hint})") }, 0));
+        } else {
+            v.push(ctx("mute", "Silenciar servidor", 4));
+        }
         if !g.invite.is_empty() {
             v.push(ctx("invite", "Copiar invitación", 0));
         }
@@ -248,6 +281,33 @@ impl State {
             v.push(sep());
             v.push(ctx("leave", "Salir del servidor", 1));
         }
+        v
+    }
+
+    pub(in crate::state) fn dm_menu(&self, ch: Id) -> Vec<CtxItem> {
+        if self.adm.page == CtxPage::Mute {
+            return mute_page("SILENCIAR CONVERSACIÓN");
+        }
+        let Some(d) = self.dms.iter().find(|d| d.channel_id == ch) else { return Vec::new() };
+        let title = match &d.group {
+            Some(g) => self.group_title(g),
+            None => d.user.username.clone(),
+        };
+        let mut v = vec![ctx("", &title, 5)];
+        if self.unread.contains_key(&ch) {
+            v.push(ctx("read", "Marcar como leído", 0));
+        }
+        if d.group.is_none() {
+            v.push(ctx("profile", "Perfil", 0));
+        }
+        if self.cfg.muted_channels.contains(&ch) {
+            let hint = crate::state::mutes::until_text(self.cfg.mute_until.get(&ch).copied().unwrap_or(0));
+            v.push(ctx("unmute", &if hint.is_empty() { "Dejar de silenciar".to_owned() } else { format!("Dejar de silenciar ({hint})") }, 0));
+        } else {
+            v.push(ctx("mute", "Silenciar conversación", 4));
+        }
+        v.push(sep());
+        v.push(ctx("close", "Cerrar conversación", 0));
         v
     }
 
@@ -276,6 +336,8 @@ impl State {
         } else if in_channel && p & perm::SEND != 0 {
             v.push(ctx("thread", "Crear hilo", 0));
         }
+        v.push(ctx("link", "Copiar enlace del mensaje", 0));
+        v.push(ctx("unread", "Marcar como no leído", 0));
         v.push(ctx("forward", "Reenviar", 0));
         v.push(sep());
         v.push(ctx("profile", "Perfil del autor", 0));
@@ -288,4 +350,13 @@ impl State {
         }
         v
     }
+}
+
+/// Submenú de silenciar: cuánto tiempo.
+fn mute_page(title: &str) -> Vec<CtxItem> {
+    let mut v = vec![ctx("back", "‹ Volver", 6), ctx("", title, 5)];
+    for (min, label) in crate::state::mutes::MUTE_TIMES {
+        v.push(ctx(&format!("mute:{min}"), label, 0));
+    }
+    v
 }

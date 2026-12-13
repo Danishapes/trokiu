@@ -25,6 +25,9 @@ impl State {
         ui.global::<AppState>().set_ce_cats(ModelRc::new(VecModel::from(names)));
         ui.global::<AppState>().set_ce_cat(idx as i32);
         ui.global::<AppState>().set_ce_private(private);
+        let names: Vec<SharedString> = proto::SLOWMODE_STEPS.iter().map(|s| slow_label(*s).into()).collect();
+        ui.global::<AppState>().set_ce_slow_names(ModelRc::new(VecModel::from(names)));
+        ui.global::<AppState>().set_ce_slow(proto::SLOWMODE_STEPS.iter().position(|s| *s == ch.slowmode).unwrap_or(0) as i32);
         self.refresh_ce_roles();
         ui.global::<AppState>().set_ce_open(true);
     }
@@ -94,6 +97,7 @@ impl State {
             user_limit: ui.global::<AppState>().get_ce_limit().round().max(0.0) as u32,
             parent_id,
             overwrites: ows,
+            slowmode: proto::SLOWMODE_STEPS.get(ui.global::<AppState>().get_ce_slow().max(0) as usize).copied().unwrap_or(0),
         });
         ui.global::<AppState>().set_ce_open(false);
         self.adm.ce_channel = None;
@@ -135,5 +139,26 @@ impl State {
         ui.global::<AppState>().set_can_attach(attach);
         ui.global::<AppState>().set_send_block(block.into());
         ui.global::<AppState>().set_chat_topic(topic.into());
+        // Modo lento (quien modera no lo tiene)
+        let slow = match (self.view, self.cur_channel) {
+            (View::Guild(g), Some(c)) if self.cperms(c) & (perm::MANAGE_MESSAGES | perm::MANAGE_CHANNELS) == 0 => {
+                self.guild(g).and_then(|x| x.channels.iter().find(|x| x.id == c)).map_or(0, |x| x.slowmode)
+            }
+            _ => 0,
+        };
+        let hint = if slow > 0 { format!("Modo lento: un mensaje cada {}", slow_label(slow)) } else { String::new() };
+        ui.global::<AppState>().set_slow_hint(hint.into());
+    }
+}
+
+/// "Desactivado", "10 segundos", "5 minutos", "1 hora"…
+pub(in crate::state) fn slow_label(s: u32) -> String {
+    match s {
+        0 => "Desactivado".into(),
+        s if s < 60 => format!("{s} segundos"),
+        60 => "1 minuto".into(),
+        s if s < 3600 => format!("{} minutos", s / 60),
+        3600 => "1 hora".into(),
+        s => format!("{} horas", s / 3600),
     }
 }

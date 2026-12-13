@@ -170,6 +170,18 @@ export component GroupMembersPanel inherits Rectangle {
             clicked => { AppState.group-rename(); }
         }
         Btn {
+            text: AppState.dm-peer.has-avatar ? "Cambiar foto del grupo" : "Poner foto al grupo";
+            kind: 1;
+            has-icon: true;
+            icon: Icons.image-up;
+            clicked => { AppState.change-group-icon(); }
+        }
+        if AppState.dm-peer.has-avatar: Btn {
+            text: "Quitar foto";
+            kind: 1;
+            clicked => { AppState.remove-group-icon(); }
+        }
+        Btn {
             text: "Salir del grupo";
             kind: 2;
             has-icon: true;

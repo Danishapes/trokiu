@@ -1,0 +1,28 @@
+// Tapa de una imagen marcada como spoiler: un clic la destapa.
+import { Theme } from "../theme.slint";
+import { Motion } from "../core/motion.slint";
+
+export component SpoilerCover inherits Rectangle {
+    property <bool> open;
+    opacity: self.open ? 0 : 1;
+    animate opacity { duration: Motion.base; }
+    background: #0e0e13f2;
+    Rectangle {
+        width: 86px;
+        height: 28px;
+        border-radius: 14px;
+        background: ta.has-hover ? #ffffff30 : #ffffff1c;
+        animate background { duration: Motion.fast; }
+        Text {
+            text: "SPOILER";
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+        }
+    }
+    ta := TouchArea {
+        enabled: !root.open;
+        mouse-cursor: pointer;
+        clicked => { root.open = true; }
+    }
+}

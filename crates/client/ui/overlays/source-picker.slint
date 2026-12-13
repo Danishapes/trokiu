@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -52,6 +53,7 @@ export component SourcePicker inherits Rectangle {
                             visible: self.idx < AppState.sources.length;
                             border-radius: 10px;
                             background: src-ta.has-hover ? Theme.active : Theme.bg-0;
+                            animate background { duration: Motion.fast; }
                             border-width: 2px;
                             border-color: src-ta.has-hover ? Theme.accent : transparent;
                             VerticalLayout {

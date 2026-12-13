@@ -1,3 +1,4 @@
+import { Motion } from "../../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../../widgets.slint";
@@ -37,6 +38,7 @@ export component GuildRoles inherits HorizontalLayout {
                     Rectangle {
                         border-radius: 6px;
                         background: AppState.gs-role == r.id ? Theme.active : rr-ta.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.fast; }
                     }
                     HorizontalLayout {
                         padding-left: 8px;
@@ -167,6 +169,7 @@ export component GuildRoles inherits HorizontalLayout {
                     Rectangle {
                         border-radius: 6px;
                         background: pr-ta.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.fast; }
                     }
                     HorizontalLayout {
                         padding-left: 8px;

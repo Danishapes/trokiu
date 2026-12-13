@@ -110,7 +110,8 @@ impl State {
             attach_loaded: loaded,
             attach_w: w,
             attach_h: h,
-            attach_name: aname.into(),
+            attach_spoiler: aname.starts_with(proto::SPOILER_PREFIX),
+            attach_name: aname.strip_prefix(proto::SPOILER_PREFIX).unwrap_or(&aname).into(),
             attach_size: asize.into(),
             attach_note: note.into(),
             attach_expired: expired,
@@ -153,7 +154,17 @@ impl State {
             call_text: SharedString::new(),
             call_missed: false,
             call_live: false,
+            has_quote: false,
+            quote_url: SharedString::new(),
+            quote_author: SharedString::new(),
+            quote_text: SharedString::new(),
         };
+        if let Some((url, author, text)) = self.quote_of(&m.content) {
+            it.has_quote = true;
+            it.quote_url = url.into();
+            it.quote_author = author.into();
+            it.quote_text = text.into();
+        }
         // Aviso de llamada (no es un mensaje de texto)
         if let Some(c) = &m.call {
             self.fill_call_note(&mut it, m, c);
@@ -216,6 +227,9 @@ impl State {
         self.m_msgs.set_vec(items);
         if let Some(ui) = self.ui() {
             ui.global::<AppState>().set_has_more(cache.is_some_and(|c| c.has_more));
+            // Todavía no llegó nada: se ven renglones de carga
+            let waiting = self.chat_channel().is_some() && cache.is_none_or(|c| c.msgs.is_empty() && c.loading);
+            ui.global::<AppState>().set_history_loading(waiting);
         }
         if scroll {
             self.scroll_bottom();

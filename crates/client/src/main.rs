@@ -154,6 +154,21 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.global::<AppState>().on_start_edit(|id| {
         state::with(|s| s.start_edit(id as i64));
     });
+    ui.global::<AppState>().on_edit_last(|| {
+        state::with(|s| s.edit_last());
+    });
+    ui.global::<AppState>().on_new_bar_jump(|| {
+        state::with(|s| s.new_bar_jump());
+    });
+    ui.global::<AppState>().on_new_bar_dismiss(|| {
+        state::with(|s| s.new_bar_dismiss());
+    });
+    ui.global::<AppState>().on_tray_remove(|i| {
+        state::with(|s| s.tray_remove(i));
+    });
+    ui.global::<AppState>().on_tray_spoiler(|i| {
+        state::with(|s| s.tray_spoiler(i));
+    });
     ui.global::<AppState>().on_start_reply(|id| {
         state::with(|s| s.start_reply(id as i64));
     });
@@ -309,11 +324,35 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.global::<AppState>().on_change_guild_icon(|| {
         state::with(|s| s.change_guild_icon());
     });
+    ui.global::<AppState>().on_change_guild_image(|w| {
+        state::with(|s| s.change_guild_image(w));
+    });
+    ui.global::<AppState>().on_remove_guild_image(|w| {
+        state::with(|s| s.remove_guild_image(w));
+    });
+    ui.global::<AppState>().on_save_guild_overview(|name, desc| {
+        state::with(|s| s.save_guild_overview(&name, &desc));
+    });
+    ui.global::<AppState>().on_change_group_icon(|| {
+        state::with(|s| s.change_group_icon());
+    });
+    ui.global::<AppState>().on_remove_group_icon(|| {
+        state::with(|s| s.remove_group_icon());
+    });
     ui.global::<AppState>().on_open_pins(|| {
         state::with(|s| s.open_pins());
     });
     ui.global::<AppState>().on_run_search(|q| {
         state::with(|s| s.run_search(&q));
+    });
+    ui.global::<AppState>().on_search_set_order(|o| {
+        state::with(|s| s.search_order(o));
+    });
+    ui.global::<AppState>().on_search_load_more(|| {
+        state::with(|s| s.search_more());
+    });
+    ui.global::<AppState>().on_search_history_clear(|| {
+        state::with(|s| s.search_history_clear());
     });
     ui.global::<AppState>().on_jump_to(|id| {
         state::with(|s| s.jump_to(id as i64));
@@ -552,6 +591,17 @@ fn main() -> Result<(), slint::PlatformError> {
                 && matches!(&event.logical_key, Key::Named(NamedKey::Escape)) =>
         {
             if state::with(|s| s.escape()) == Some(true) { EventResult::PreventDefault } else { EventResult::Propagate }
+        }
+        // Alt+↑/↓: canal o privado anterior/siguiente (con Shift, el siguiente sin leer; con Ctrl, servidor)
+        WindowEvent::KeyboardInput { event, .. }
+            if event.state == ElementState::Pressed
+                && mods.get().alt_key()
+                && matches!(&event.logical_key, Key::Named(NamedKey::ArrowUp | NamedKey::ArrowDown)) =>
+        {
+            let dir = if matches!(&event.logical_key, Key::Named(NamedKey::ArrowUp)) { -1 } else { 1 };
+            let (unread, guilds) = (mods.get().shift_key(), mods.get().control_key());
+            state::with(|s| if guilds { s.step_guild(dir) } else { s.step_chat(dir, unread) });
+            EventResult::PreventDefault
         }
         _ => EventResult::Propagate,
     });

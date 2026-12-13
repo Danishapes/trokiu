@@ -243,6 +243,11 @@ impl State {
             ui.global::<AppState>().set_settings_open(false);
             return true;
         }
+        // Editando o respondiendo: Esc lo cancela
+        if ui.global::<AppState>().get_edit_active() || ui.global::<AppState>().get_reply_active() {
+            self.cancel_compose();
+            return true;
+        }
         false
     }
 }

@@ -1,3 +1,4 @@
+import { Motion } from "../core/motion.slint";
 import { ListView, ComboBox, Slider } from "std-widgets.slint";
 import { Theme, Sts, Icons, Emo } from "../theme.slint";
 import { MsgItem, ReactionItem, PersonItem, TextBlock, AttachItem, RunItem, Icon, Avatar, IconButton, Btn, Input, Switch, Badge, SectionTitle, NavRow, PersonRow, MessageRow, MiniMessage, SourceItem } from "../widgets.slint";
@@ -9,7 +10,10 @@ import { VoicePanel } from "voice-panel.slint";
 import { SideList } from "side-list.slint";
 
 export component SidebarHeader inherits Rectangle {
-    height: 54px;
+    // Con banner, la cabecera crece y muestra la imagen del servidor
+    property <bool> banner: AppState.view == 1 && AppState.has-guild-banner;
+    height: self.banner ? 138px : 54px;
+    animate height { duration: Motion.slow; easing: ease-out; }
     if AppState.view == 0: HorizontalLayout {
         padding-left: 12px;
         padding-right: 12px;
@@ -36,17 +40,37 @@ export component SidebarHeader inherits Rectangle {
         }
     }
     if AppState.view == 1: Rectangle {
-        background: gh-ta.has-hover || AppState.guild-menu ? Theme.hover : transparent;
+        clip: true;
+        border-top-left-radius: Theme.r(12px);
+        if root.banner: Image {
+            width: parent.width;
+            height: parent.height;
+            source: AppState.guild-banner;
+            image-fit: cover;
+            // Se aclara un poco al pasar el ratón
+            opacity: gh-ta.has-hover ? 1 : 0.92;
+            animate opacity { duration: Motion.base; }
+        }
+        if root.banner: Rectangle {
+            background: @linear-gradient(180deg, #00000000 35%, #000000c0 100%);
+        }
+        Rectangle {
+            // Sobre el banner, un velo suave (no un fondo sólido que lo tape)
+            background: gh-ta.has-hover || AppState.guild-menu ? (root.banner ? #ffffff14 : Theme.hover) : transparent;
+            animate background { duration: Motion.fast; }
+        }
         gh-ta := TouchArea {
             mouse-cursor: pointer;
             clicked => { AppState.guild-menu = !AppState.guild-menu; }
         }
         HorizontalLayout {
+            y: parent.height - 54px;
+            height: 54px;
             padding-left: 16px;
             padding-right: 14px;
             Text {
                 text: AppState.guild-name;
-                color: Theme.text;
+                color: root.banner ? #ffffff : Theme.text;
                 font-family: Theme.display-font;
                 font-size: Theme.title-size(15px);
                 font-weight: 800;
@@ -57,7 +81,7 @@ export component SidebarHeader inherits Rectangle {
             Icon {
                 icon: AppState.guild-menu ? Icons.x : Icons.chevron;
                 size: 18px;
-                tint: Theme.text;
+                tint: root.banner ? #ffffff : Theme.text;
             }
         }
     }

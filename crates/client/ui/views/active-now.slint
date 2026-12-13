@@ -1,0 +1,125 @@
+// Panel "Activo ahora" de la página de amigos: quién juega o está en una sala de voz.
+import { Theme, Icons } from "../theme.slint";
+import { Icon, Avatar } from "../widgets.slint";
+import { Motion } from "../core/motion.slint";
+import { AppState } from "../core/state.slint";
+import { PersonItem } from "../widgets.slint";
+
+component ActiveCard inherits Rectangle {
+    in property <PersonItem> p;
+    property <bool> shown;
+    init => { self.shown = true; }
+    opacity: self.shown ? 1 : 0;
+    animate opacity { duration: Motion.slow; easing: ease-out; }
+    height: 66px;
+    border-radius: Theme.r(10px);
+    background: ta.has-hover ? Theme.active : Theme.bg-2;
+    border-width: 1px;
+    border-color: ta.has-hover ? Theme.accent.with-alpha(0.5) : Theme.border;
+    animate background, border-color { duration: Motion.fast; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AppState.friend-message(root.p.id); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                AppState.open-ctx("user", root.p.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Avatar {
+                size: 40px;
+                src: root.p.avatar;
+                has-src: root.p.has-avatar;
+                initial: root.p.initial;
+                tint: root.p.color;
+                status: root.p.status;
+                ring: ta.has-hover ? Theme.active : Theme.bg-2;
+                speaking: root.p.tag == 0;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.p.name;
+                color: Theme.text;
+                font-weight: 700;
+                font-size: 14px;
+                overflow: elide;
+            }
+            Text {
+                text: root.p.status-text;
+                color: Theme.muted;
+                font-size: 12px;
+                overflow: elide;
+            }
+            if root.p.badge-text != "": Text {
+                text: root.p.badge-text;
+                color: Theme.ok;
+                font-size: 11px;
+                font-weight: 700;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: root.p.tag == 0 ? Theme.ok.with-alpha(0.16) : Theme.accent.with-alpha(0.16);
+                Icon {
+                    icon: root.p.tag == 0 ? Icons.volume : Icons.gamepad;
+                    size: 17px;
+                    tint: root.p.tag == 0 ? Theme.ok : Theme.accent;
+                }
+            }
+        }
+    }
+}
+
+/// Columna derecha de amigos. Si nadie está haciendo nada, lo dice con un mensaje amable.
+export component ActiveNow inherits Rectangle {
+    width: 340px;
+    background: Theme.bg-2;
+    Rectangle {
+        x: 0;
+        width: 1px;
+        background: Theme.border;
+    }
+    VerticalLayout {
+        padding: 18px;
+        padding-top: 20px;
+        spacing: 10px;
+        alignment: start;
+        Text {
+            text: "Activo ahora";
+            color: Theme.text;
+            font-weight: 900;
+            font-size: 18px;
+        }
+        for p in AppState.friends-active: ActiveCard { p: p; }
+        if AppState.friends-active.length == 0: VerticalLayout {
+            padding-top: 18px;
+            spacing: 6px;
+            Text {
+                text: "Está todo tranquilo por ahora…";
+                color: Theme.text;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Cuando un amigo entre a una sala de voz o empiece a jugar, aparecerá aquí.";
+                color: Theme.muted;
+                font-size: 12px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

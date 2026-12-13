@@ -30,9 +30,9 @@ async fn members(db: &SqlitePool, channel: Id) -> Res<Vec<User>> {
 
 /// El grupo como lo ve `viewer` (en `user` va otro miembro, para apps viejas).
 pub async fn group_dm(db: &SqlitePool, channel: Id, viewer: Id) -> Res<Dm> {
-    let row: Option<(String, Option<Id>)> =
-        sqlx::query_as("SELECT name, dm_a FROM channels WHERE id = ? AND kind = 'group'").bind(channel).fetch_optional(db).await?;
-    let Some((name, owner)) = row else { return Err(ApiErr::new("not_found", "Ese grupo ya no existe")) };
+    let row: Option<(String, Option<Id>, Option<String>)> =
+        sqlx::query_as("SELECT name, dm_a, icon FROM channels WHERE id = ? AND kind = 'group'").bind(channel).fetch_optional(db).await?;
+    let Some((name, owner, icon)) = row else { return Err(ApiErr::new("not_found", "Ese grupo ya no existe")) };
     let members = members(db, channel).await?;
     let (last,): (Option<Id>,) =
         sqlx::query_as("SELECT MAX(id) FROM messages WHERE channel_id = ?").bind(channel).fetch_one(db).await?;
@@ -41,7 +41,7 @@ pub async fn group_dm(db: &SqlitePool, channel: Id, viewer: Id) -> Res<Dm> {
         channel_id: channel,
         user,
         last_message: last.unwrap_or(0),
-        group: Some(GroupInfo { name, owner: owner.unwrap_or(0), members }),
+        group: Some(GroupInfo { name, owner: owner.unwrap_or(0), members, icon }),
     })
 }
 
@@ -147,10 +147,50 @@ pub async fn leave(db: &SqlitePool, me: Id, channel: Id) -> Res<Vec<Id>> {
     Ok(rest)
 }
 
+/// Solo el dueño del grupo (el que lo creó o a quien se lo pasaron).
+async fn require_owner(db: &SqlitePool, channel: Id, user: Id) -> Res<Vec<Id>> {
+    let ids = require_member(db, channel, user).await?;
+    let owner: Option<(Option<Id>,)> = sqlx::query_as("SELECT dm_a FROM channels WHERE id = ?").bind(channel).fetch_optional(db).await?;
+    if owner.and_then(|o| o.0) != Some(user) {
+        return Err(ApiErr::forbidden("Solo el dueño del grupo puede hacer eso"));
+    }
+    Ok(ids)
+}
+
+/// El dueño saca a alguien. Devuelve quiénes quedan.
+pub async fn kick(db: &SqlitePool, me: Id, channel: Id, user: Id) -> Res<Vec<Id>> {
+    let ids = require_owner(db, channel, me).await?;
+    if user == me || !ids.contains(&user) {
+        return Err(ApiErr::bad("Esa persona no está en el grupo"));
+    }
+    sqlx::query("DELETE FROM group_members WHERE channel_id = ? AND user_id = ?").bind(channel).bind(user).execute(db).await?;
+    member_ids(db, channel).await
+}
+
+/// El dueño le pasa el grupo a otro miembro.
+pub async fn set_owner(db: &SqlitePool, me: Id, channel: Id, user: Id) -> Res<Vec<Id>> {
+    let ids = require_owner(db, channel, me).await?;
+    if !ids.contains(&user) {
+        return Err(ApiErr::bad("Esa persona no está en el grupo"));
+    }
+    sqlx::query("UPDATE channels SET dm_a = ? WHERE id = ?").bind(user).bind(channel).execute(db).await?;
+    Ok(ids)
+}
+
 pub async fn rename(db: &SqlitePool, me: Id, channel: Id, name: &str) -> Res<Vec<Id>> {
     let ids = require_member(db, channel, me).await?;
     let name = clean_group_name(name)?;
     sqlx::query("UPDATE channels SET name = ? WHERE id = ?").bind(&name).bind(channel).execute(db).await?;
+    Ok(ids)
+}
+
+/// Cambia (o quita) la foto del grupo. Cualquier miembro puede hacerlo, como el nombre.
+pub async fn set_icon(db: &SqlitePool, me: Id, channel: Id, icon: Option<&str>) -> Res<Vec<Id>> {
+    let ids = require_member(db, channel, me).await?;
+    if let Some(i) = icon {
+        crate::db::keep_image(db, me, i, "La foto del grupo tiene que ser una imagen").await?;
+    }
+    sqlx::query("UPDATE channels SET icon = ? WHERE id = ?").bind(icon).bind(channel).execute(db).await?;
     Ok(ids)
 }
 

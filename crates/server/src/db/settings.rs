@@ -209,3 +209,17 @@ mod tests {
         assert_ne!(a, session_id("abd"));
     }
 }
+
+/// Ajustes que viajan con la cuenta (JSON que arma la app).
+pub async fn synced(db: &SqlitePool, user: Id) -> Res<String> {
+    let row: Option<(String,)> = sqlx::query_as("SELECT synced FROM users WHERE id = ?").bind(user).fetch_optional(db).await?;
+    Ok(row.map(|r| r.0).unwrap_or_default())
+}
+
+pub async fn set_synced(db: &SqlitePool, user: Id, data: &str) -> Res<()> {
+    if data.len() > 64 * 1024 || serde_json::from_str::<serde_json::Value>(data).map_or(true, |v| !v.is_object()) {
+        return Err(ApiErr::bad("Ajustes no válidos"));
+    }
+    sqlx::query("UPDATE users SET synced = ? WHERE id = ?").bind(data).bind(user).execute(db).await?;
+    Ok(())
+}

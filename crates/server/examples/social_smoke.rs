@@ -306,20 +306,28 @@ async fn main() {
     assert_eq!(messages.len(), 1);
     println!("✔ Fijar mensajes");
 
-    send(&mut ana, ClientMsg::Search { guild_id: None, channel_id: Some(dm.channel_id), query: "PRIVADO".into() }).await;
+    send(&mut ana, ClientMsg::Search { guild_id: None, channel_id: Some(dm.channel_id), query: "PRIVADO".into(), offset: 0, order: 0, tz: 0 }).await;
     let ServerMsg::SearchResults { messages, .. } =
         until(&mut ana, "resultados", |m| matches!(m, ServerMsg::SearchResults { .. })).await
     else {
         unreachable!()
     };
     assert!(messages.iter().any(|m| m.id == first.id));
-    send(&mut ana, ClientMsg::Search { guild_id: None, channel_id: Some(dm.channel_id), query: "%_%".into() }).await;
+    send(&mut ana, ClientMsg::Search { guild_id: None, channel_id: Some(dm.channel_id), query: "%_%".into(), offset: 0, order: 0, tz: 0 }).await;
     let ServerMsg::SearchResults { messages, .. } =
         until(&mut ana, "resultados con comodines", |m| matches!(m, ServerMsg::SearchResults { .. })).await
     else {
         unreachable!()
     };
     assert!(messages.is_empty(), "los % y _ se buscan como texto, no como comodines");
+    // Sin tildes y con filtro: el primero está fijado
+    send(&mut ana, ClientMsg::Search { guild_id: None, channel_id: Some(dm.channel_id), query: "prívádo fijado:sí".into(), offset: 0, order: 2, tz: -240 }).await;
+    let ServerMsg::SearchResults { messages, total, .. } =
+        until(&mut ana, "resultados con filtro", |m| matches!(m, ServerMsg::SearchResults { .. })).await
+    else {
+        unreachable!()
+    };
+    assert!(messages.iter().any(|m| m.id == first.id) && total as usize == messages.len());
     println!("✔ Buscar mensajes (sin distinguir mayúsculas)");
 
     send(&mut ana, ClientMsg::Profile { user_id: beto_u.id }).await;

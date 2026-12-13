@@ -9,6 +9,7 @@ import { DmProfilePanel } from "side-panels.slint";
 import { GroupMembersPanel } from "side-panels.slint";
 import { MembersPanel } from "side-panels.slint";
 import { PinsSearchPanel } from "side-panels.slint";
+import { SearchPanel } from "search-panel.slint";
 import { ChatArea } from "chat.slint";
 import { FriendsView } from "friends.slint";
 import { VoiceStage } from "voice-stage.slint";
@@ -59,7 +60,8 @@ export component ContentColumn inherits Rectangle {
             }
 
             // Fijados o resultados de búsqueda
-            if !AppState.voice-view && AppState.chat-kind > 0 && AppState.side-panel != 0: PinsSearchPanel { }
+            if !AppState.voice-view && AppState.chat-kind > 0 && AppState.side-panel != 0 && AppState.side-panel != 2: PinsSearchPanel { }
+            if !AppState.voice-view && AppState.chat-kind > 0 && AppState.side-panel == 2: SearchPanel { }
 
             // Columna de miembros (servidor) o perfil (privado)
             if !AppState.voice-view && AppState.view == 1 && AppState.show-members && AppState.side-panel == 0: MembersPanel { }

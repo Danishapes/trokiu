@@ -23,10 +23,6 @@ impl State {
         }
     }
 
-    pub fn open_link(&mut self, url: &str) {
-        winsys::open_url(url);
-    }
-
     pub fn message_profile(&mut self, id: Id) {
         if let Some(uid) = self.find_msg(id).map(|m| m.author.id) {
             self.show_profile(uid);
@@ -47,24 +43,6 @@ impl State {
         self.m_pins.set_vec(Vec::new());
         ui.global::<AppState>().set_side_panel(1);
         self.send(ClientMsg::Pins { channel_id: ch });
-    }
-
-    pub fn run_search(&mut self, query: &str) {
-        let Some(ui) = self.ui() else { return };
-        if query.trim().chars().count() < 2 {
-            return self.toast("Escribe al menos 2 letras para buscar".into());
-        }
-        let (guild_id, channel_id) = match self.view {
-            View::Guild(g) => (Some(g), None),
-            View::Home => (None, self.current_dm),
-        };
-        if guild_id.is_none() && channel_id.is_none() {
-            return;
-        }
-        ui.global::<AppState>().set_side_panel(2);
-        ui.global::<AppState>().set_searching(true);
-        self.m_search.set_vec(Vec::new());
-        self.send(ClientMsg::Search { guild_id, channel_id, query: query.trim().into() });
     }
 
     pub fn jump_to(&mut self, message_id: Id) {
@@ -94,6 +72,7 @@ impl State {
     pub fn channel_toggle_mute(&mut self, channel: Id) {
         let muted = if let Some(i) = self.cfg.muted_channels.iter().position(|c| *c == channel) {
             self.cfg.muted_channels.remove(i);
+            self.cfg.mute_until.remove(&channel);
             false
         } else {
             self.cfg.muted_channels.push(channel);
@@ -124,21 +103,7 @@ impl State {
     }
 
     pub fn change_guild_icon(&mut self) {
-        let View::Guild(guild_id) = self.view else { return };
-        let Some(token) = self.token.clone() else { return };
-        let Some(path) = pick_file(true) else { return };
-        let base = self.http.base();
-        self.toast("Subiendo el ícono…".into());
-        std::thread::spawn(move || {
-            let res = images::upload(&base, &token, &path, |_, _| {});
-            let _ = slint::invoke_from_event_loop(move || {
-                with(|s| match res {
-                    Ok(att) if att.kind == AttachKind::Image => s.send(ClientMsg::GuildIcon { guild_id, icon: Some(att.id) }),
-                    Ok(_) => s.toast("Eso no es una imagen".into()),
-                    Err(e) => s.toast(e),
-                });
-            });
-        });
+        self.change_guild_image(0);
     }
 
     // ---------- volumen, pantalla completa y qué compartir ----------

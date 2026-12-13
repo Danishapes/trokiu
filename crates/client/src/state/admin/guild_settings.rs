@@ -63,6 +63,8 @@ impl State {
             Prompt::GroupLeave(ch) => self.send(ClientMsg::GroupLeave { channel_id: ch }),
             Prompt::GroupRename(ch) => self.send(ClientMsg::GroupRename { channel_id: ch, name: v }),
             Prompt::Block(u) => self.block_user(u, true),
+            Prompt::Transfer { guild, user } => self.send(ClientMsg::GuildTransfer { guild_id: guild, user_id: user }),
+            Prompt::GroupKick { channel, user } => self.send(ClientMsg::GroupKick { channel_id: channel, user_id: user }),
         }
     }
 
@@ -79,7 +81,8 @@ impl State {
         if !self.members.contains_key(&g) {
             self.send(ClientMsg::Members { guild_id: g });
         }
-        let tab = if self.gperms(g) & perm::MANAGE_ROLES != 0 { 0 } else { 1 };
+        // Abre en "Vista general" (ícono, banner y descripción)
+        let tab = 5;
         if let Some(ui) = self.ui() {
             ui.global::<AppState>().set_gs_tab(tab);
             ui.global::<AppState>().set_gs_role(-1);

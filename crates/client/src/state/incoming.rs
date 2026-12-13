@@ -120,7 +120,7 @@ impl State {
             return 2;
         }
         match self.channel_name(channel) {
-            Some((_, _, Some(g))) => self.cfg.guild_notify.get(&g).copied().unwrap_or(0),
+            Some((_, _, Some(g))) => if self.guild_muted(g) { 2 } else { self.cfg.guild_notify.get(&g).copied().unwrap_or(0) },
             _ => 0,
         }
     }

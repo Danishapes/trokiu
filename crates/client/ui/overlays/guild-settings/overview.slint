@@ -1,0 +1,165 @@
+// Ajustes del servidor → Vista general (v0.9.14): nombre, ícono, banner y
+// descripción, con una vista previa de cómo queda arriba de los canales.
+import { Theme, Icons } from "../../theme.slint";
+import { Icon, Btn, Input, SectionTitle } from "../../widgets.slint";
+import { AppState } from "../../core/state.slint";
+import { Motion } from "../../core/motion.slint";
+
+export component GuildOverview inherits VerticalLayout {
+    in-out property <string> name-draft: AppState.guild-name;
+    in-out property <string> desc-draft: AppState.guild-desc;
+    spacing: 18px;
+    alignment: start;
+    if !AppState.can-guild: Text {
+        text: "Solo quien puede gestionar el servidor cambia estas cosas.";
+        color: Theme.faint;
+        font-size: 12px;
+    }
+    HorizontalLayout {
+        spacing: 22px;
+        // Ícono
+        VerticalLayout {
+            spacing: 10px;
+            alignment: start;
+            width: 130px;
+            SectionTitle {
+                text: "ÍCONO";
+            }
+            Rectangle {
+                width: 96px;
+                height: 96px;
+                border-radius: Theme.r(26px);
+                background: Theme.bg-3;
+                clip: true;
+                if AppState.has-guild-icon: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: AppState.guild-icon;
+                    image-fit: cover;
+                }
+                if !AppState.has-guild-icon: Icon {
+                    icon: Icons.image-up;
+                    size: 34px;
+                    tint: Theme.faint;
+                }
+            }
+            if AppState.can-guild: Btn {
+                kind: 1;
+                height: 32px;
+                text: "Cambiar ícono";
+                clicked => { AppState.change-guild-image(0); }
+            }
+            if AppState.can-guild && AppState.has-guild-icon: Text {
+                text: "Quitar";
+                color: qi-ta.has-hover ? Theme.dnd : Theme.faint;
+                font-size: 12px;
+                horizontal-alignment: center;
+                qi-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { AppState.remove-guild-image(0); }
+                }
+            }
+        }
+        // Banner
+        VerticalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            alignment: start;
+            SectionTitle {
+                text: "BANNER";
+            }
+            Rectangle {
+                height: 150px;
+                border-radius: Theme.r(12px);
+                background: AppState.has-guild-banner ? Theme.bg-3 : Theme.accent-grad;
+                clip: true;
+                if AppState.has-guild-banner: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: AppState.guild-banner;
+                    image-fit: cover;
+                }
+                // Así se ve arriba de la lista de canales
+                Rectangle {
+                    y: parent.height - self.height;
+                    height: 56px;
+                    background: @linear-gradient(180deg, #00000000 0%, #000000b0 100%);
+                }
+                Text {
+                    x: 14px;
+                    y: parent.height - self.height - 12px;
+                    text: AppState.guild-name;
+                    color: #ffffff;
+                    font-size: 17px;
+                    font-weight: 800;
+                }
+                if !AppState.has-guild-banner: Text {
+                    y: 16px;
+                    text: "Sin banner: se usa el color de la app";
+                    color: #ffffffcc;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                    width: parent.width;
+                }
+            }
+            Text {
+                text: "Sale arriba de la lista de canales. Lo ideal: una imagen ancha (960×540 o más).";
+                color: Theme.faint;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            if AppState.can-guild: HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                Btn {
+                    kind: 1;
+                    height: 32px;
+                    text: AppState.has-guild-banner ? "Cambiar banner" : "Poner banner";
+                    clicked => { AppState.change-guild-image(1); }
+                }
+                if AppState.has-guild-banner: Btn {
+                    kind: 2;
+                    height: 32px;
+                    text: "Quitar";
+                    clicked => { AppState.remove-guild-image(1); }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        SectionTitle {
+            text: "NOMBRE DEL SERVIDOR";
+        }
+        Input {
+            text <=> root.name-draft;
+            enabled: AppState.can-guild;
+            placeholder: "Nombre del servidor";
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        SectionTitle {
+            text: "DESCRIPCIÓN";
+        }
+        Input {
+            text <=> root.desc-draft;
+            enabled: AppState.can-guild;
+            placeholder: "Cuéntale a la gente de qué trata este servidor";
+        }
+        Text {
+            text: root.desc-draft.character-count + " / 300";
+            color: root.desc-draft.character-count > 300 ? Theme.dnd : Theme.faint;
+            font-size: 11px;
+            horizontal-alignment: right;
+        }
+    }
+    if AppState.can-guild: HorizontalLayout {
+        alignment: end;
+        Btn {
+            text: "Guardar cambios";
+            enabled: root.name-draft != AppState.guild-name || root.desc-draft != AppState.guild-desc;
+            clicked => { AppState.save-guild-overview(root.name-draft, root.desc-draft); }
+        }
+    }
+}

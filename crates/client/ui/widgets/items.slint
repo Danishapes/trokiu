@@ -29,6 +29,8 @@ export struct RunItem {
     is-emoji: bool,
     emoji: image,
     space: bool,
+    // resaltado (coincide con la búsqueda)
+    mark: bool,
 }
 
 export struct TextBlock {
@@ -51,6 +53,8 @@ export struct AttachItem {
     size: string,
     note: string,
     expired: bool,
+    // spoiler: tapado hasta el clic
+    spoiler: bool,
 }
 
 export struct MsgItem {
@@ -82,6 +86,7 @@ export struct MsgItem {
     // "caduca en 2 días" / "guardado en tu PC" / "ya no está en el servidor"
     attach-note: string,
     attach-expired: bool,
+    attach-spoiler: bool,
     // audio (attach-kind 3): duración ("0:12") y si es nota de voz
     attach-dur: string,
     attach-voice: bool,
@@ -93,6 +98,11 @@ export struct MsgItem {
     pinned: bool,
     can-pin: bool,
     // vista previa de enlace
+    // Enlace a otro mensaje: quién lo escribió y un trozo (clic: ir a él)
+    has-quote: bool,
+    quote-url: string,
+    quote-author: string,
+    quote-text: string,
     has-embed: bool,
     embed-url: string,
     embed-site: string,
